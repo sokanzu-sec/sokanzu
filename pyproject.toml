@@ -1,0 +1,53 @@
+[project]
+name = "sokanzu"
+dynamic = ["version"]
+description = "Sōkanzu (相関図): attack paths across AWS and Kubernetes from a Cartography graph, checked, ranked and sent to DefectDojo"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+# The Python of the pinned Cartography image (Dockerfile), which is where the package runs.
+requires-python = ">=3.13,<3.14"
+# Exactly the versions inside the pinned Cartography image: the image provides them at run time (the package is
+# copied in without dependencies), so the tests run against the same code. CI checks the image against these pins.
+dependencies = ["boto3==1.40.61", "kubernetes==37.0.3", "neo4j==6.4.1"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: System Administrators",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+]
+
+[project.scripts]
+sokanzu = "sokanzu.__main__:main"
+
+[project.urls]
+Source = "https://github.com/sokanzu-sec/sokanzu"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/sokanzu/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sokanzu"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# The formatter wraps code; the long lines left are Cypher inside strings.
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["sokanzu"]

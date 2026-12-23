@@ -1,0 +1,47 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AssumeTheReadRoles",
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": [
+        "arn:aws:iam::111111111111:role/sokanzu-read",
+        "arn:aws:iam::222222222222:role/sokanzu-read"
+      ]
+    },
+    {
+      "Sid": "WriteDumpsPathsAndCounts",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": [
+        "arn:aws:s3:::example-sokanzu-dumps/dumps/*",
+        "arn:aws:s3:::example-sokanzu-dumps/paths/*",
+        "arn:aws:s3:::example-sokanzu-dumps/counts/*"
+      ]
+    },
+    {
+      "Sid": "ListCounts",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::example-sokanzu-dumps",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": "counts/*"
+        }
+      }
+    },
+    {
+      "Sid": "ReadCounts",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::example-sokanzu-dumps/counts/*"
+    },
+    {
+      "Sid": "WriteStrixHypotheses",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::example-strix-results/hypotheses/*"
+    }
+  ]
+}

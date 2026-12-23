@@ -1,0 +1,173 @@
+# The read-only Neo4j reader (docs/decisions/0003-neo4j-community-ce-2.md): the map every consumer queries (the
+# reasoner, people through cypher-shell; the path queries run in the sync pod, against the writer). Loads the
+# newest dump at start (`sokanzu fetch-dump`, then reader.sh) and refuses every write (neo4j-reader.conf). Its data
+# is an emptyDir: the dump in S3 is the state, so a lost pod loses nothing.
+#
+# A StatefulSet of one, so the pod is always neo4j-reader-0: the sync Job deletes exactly that pod
+# after each upload (rbac.yaml), and the recreated pod loads the new map. Stale by up to a day.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: neo4j-reader
+  labels:
+    app.kubernetes.io/name: neo4j-reader
+    app.kubernetes.io/component: reader
+spec:
+  serviceName: neo4j-reader
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: neo4j-reader
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: neo4j-reader
+        app.kubernetes.io/component: reader
+    spec:
+      restartPolicy: Always
+      # Its cloud identity (set on the ServiceAccount by the overlay) reads the dumps, nothing else.
+      serviceAccountName: neo4j-reader
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 7474
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: fetch-dump
+          image: sokanzu
+          imagePullPolicy: IfNotPresent
+          args: ["fetch-dump"]
+          env:
+            - name: DUMP_DIR
+              value: /dump
+            - name: HOME
+              value: /tmp
+          envFrom:
+            - configMapRef:
+                name: sokanzu-config # AWS_REGION, DUMP_BUCKET
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 7474
+          volumeMounts:
+            - name: dump
+              mountPath: /dump
+            - name: fetch-tmp
+              mountPath: /tmp
+      containers:
+        - name: neo4j
+          image: neo4j
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/bash", "/opt/sokanzu-neo4j/reader.sh"]
+          env:
+            - name: NEO4J_CONF
+              value: /etc/neo4j
+            - name: DUMP_DIR
+              value: /dump
+            - name: NEO4J_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sokanzu
+                  key: NEO4J_READER_PASSWORD
+          ports:
+            - name: bolt
+              containerPort: 7687
+              protocol: TCP
+          # Loading the dump comes first; a map of a few accounts loads in seconds.
+          startupProbe:
+            tcpSocket:
+              port: bolt
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: bolt
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: bolt
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            # Heap 512m + page cache 256m (neo4j-reader.conf) + JVM overhead.
+            requests:
+              cpu: 100m
+              memory: 1Gi
+            limits:
+              cpu: 1000m
+              memory: 1536Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 7474
+            runAsGroup: 7474
+          volumeMounts:
+            - name: reader-conf
+              mountPath: /etc/neo4j
+              readOnly: true
+            - name: neo4j-scripts
+              mountPath: /opt/sokanzu-neo4j
+              readOnly: true
+            - name: dump
+              mountPath: /dump
+              readOnly: true
+            - name: data
+              mountPath: /data
+            - name: logs
+              mountPath: /logs
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: neo4j-scripts
+          configMap:
+            name: sokanzu-neo4j-scripts
+        - name: reader-conf
+          configMap:
+            name: neo4j-reader-conf
+        - name: dump
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: fetch-tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: data
+          emptyDir:
+            sizeLimit: 4Gi
+        - name: logs
+          emptyDir:
+            sizeLimit: 512Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: neo4j-reader
+  labels:
+    app.kubernetes.io/name: neo4j-reader
+    app.kubernetes.io/component: reader
+spec:
+  selector:
+    app.kubernetes.io/name: neo4j-reader
+  ports:
+    - name: bolt
+      port: 7687
+      targetPort: bolt
+      protocol: TCP

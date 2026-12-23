@@ -1,0 +1,44 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Sōkanzu on an EKS hub cluster in account 111111111111 (fake), mapping itself and account 222222222222.
+namespace: sokanzu
+
+resources:
+  - ../../base
+  - serviceaccounts.yaml
+  - external-secrets.yaml
+  - networkpolicy-in-cluster.yaml
+
+configMapGenerator:
+  # Non-secret settings, read through envFrom (docs/integration.md, "Configuration").
+  - name: sokanzu-config
+    literals:
+      - AWS_REGION=us-east-1
+      # Regions Cartography maps in every account. Cartography deletes data for regions not listed, and each extra
+      # region adds most of a sync's time.
+      - AWS_REGIONS=us-east-1
+      # sts:ExternalId of every account's read role trust. Not a secret: a confused-deputy guard next to the trust's
+      # aws:PrincipalArn condition.
+      - EXTERNAL_ID=example-sokanzu-read
+      - DUMP_BUCKET=example-sokanzu-dumps
+      - DEFECTDOJO_URL=http://defectdojo-django.defectdojo.svc.cluster.local
+      # The reasoner: an OpenAI-compatible endpoint (here a LiteLLM proxy in the cluster) and the one model its key
+      # may call.
+      - LLM_URL=http://litellm.litellm.svc.cluster.local:4000
+      - LLM_MODEL=sokanzu
+      # The Strix hand-off (optional; leave both out to turn it off).
+      - STRIX_PRODUCTS_FILE=/etc/sokanzu/targets/strix-products.txt
+      - STRIX_RESULTS_BUCKET=example-strix-results
+  # What the map covers. Edit these files, not the CronJob.
+  - name: sokanzu-targets
+    files:
+      - accounts.txt
+      - clusters.txt
+      - strix-products.txt
+
+images:
+  # Pin the release you run by digest.
+  - name: sokanzu
+    newName: ghcr.io/sokanzu-sec/sokanzu
+    newTag: 0.1.0

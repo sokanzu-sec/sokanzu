@@ -1,0 +1,10 @@
+{
+  "arn:aws:eks:us-east-1:111111111111:cluster/demo-production": [
+    {
+      "apiVersion": "karpenter.k8s.aws/v1",
+      "kind": "EC2NodeClass",
+      "metadata": {"name": "default"},
+      "spec": {"role": "demo-node-role", "metadataOptions": {"httpPutResponseHopLimit": 3, "httpTokens": "required"}}
+    }
+  ]
+}

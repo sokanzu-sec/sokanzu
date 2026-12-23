@@ -1,0 +1,2 @@
+# Strix products: the first field of each line. This can be Strix's own target list.
+storefront-api https://storefront-api.staging.example.com/graphql

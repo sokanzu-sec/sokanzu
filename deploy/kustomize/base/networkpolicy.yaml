@@ -1,0 +1,112 @@
+# Least privilege by default. NetworkPolicies add up, so an overlay that runs DefectDojo or the LLM endpoint in the
+# cluster adds its own policy for that egress (deploy/kustomize/examples/aws-eks/networkpolicy-in-cluster.yaml).
+# Needs a CNI that enforces NetworkPolicy.
+#
+# Sync pods accept no traffic; the writer listens on 127.0.0.1 only. Egress: DNS and HTTPS (STS, the AWS APIs
+# Cartography reads, S3, the EKS API endpoints of the mapped clusters, this cluster's API server for deleting the
+# reader pod, and a DefectDojo reached over HTTPS). Never the node metadata endpoint, so a pod cannot fall back to the
+# node role when its own cloud identity is missing.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sokanzu-sync
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sokanzu
+      app.kubernetes.io/component: sync
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 169.254.169.254/32
+      ports:
+        - protocol: TCP
+          port: 443
+---
+# The reader accepts Bolt from pods of this namespace only (the weekly reasoner; the path queries run in the sync
+# pod, against the writer). Egress: DNS and HTTPS for its init container's S3 read; never the node metadata
+# endpoint. Cypher itself cannot open a connection (neo4j-reader.conf, internal.dbms.cypher_ip_blocklist).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: neo4j-reader
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: neo4j-reader
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 7687
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 169.254.169.254/32
+      ports:
+        - protocol: TCP
+          port: 443
+---
+# The reasoner accepts no traffic and reaches only DNS and the Neo4j reader here; the overlay adds the LLM endpoint
+# and DefectDojo. No internet, no cloud API, no node metadata endpoint. The model's input includes text from the
+# mapped systems, so a prompt injection could at most shape a note on a "Sokanzu (attack paths)" finding.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sokanzu-reasoner
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sokanzu
+      app.kubernetes.io/component: reasoner
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: neo4j-reader
+      ports:
+        - protocol: TCP
+          port: 7687

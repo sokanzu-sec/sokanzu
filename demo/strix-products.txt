@@ -1,0 +1,4 @@
+# Strix products of the demo: <product> <staging URL>. Only the first field is read.
+storefront-api https://storefront-api.staging.example.com/graphql
+reports https://reports.staging.example.com/graphql
+billing https://billing.staging.example.com/graphql

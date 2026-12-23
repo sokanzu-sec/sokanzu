@@ -1,0 +1,6 @@
+# The image needs the package and the licence files only.
+*
+!src/
+!LICENSE
+!NOTICE
+**/__pycache__

@@ -1,0 +1,122 @@
+# Tests (with a real Neo4j for the query and demo tests), lint, secret scan and a no-push image build for both
+# architectures, on every pull request and push to main; the release workflow runs it first.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEO4J_IMAGE: neo4j:5.26.35-community@sha256:1d8d184679210c332c1ce719bc6b4d17dbed03ee80c419d0c10296fe6ecf3fd5
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      neo4j:
+        # Same image as the deployment (deploy/kustomize/base/kustomization.yaml). Its password protects nothing.
+        image: neo4j:5.26.35-community@sha256:1d8d184679210c332c1ce719bc6b4d17dbed03ee80c419d0c10296fe6ecf3fd5
+        env:
+          NEO4J_AUTH: neo4j/throwaway-ci
+          NEO4J_server_memory_heap_max__size: 512m
+        ports:
+          - 7687:7687
+    env:
+      NEO4J_TEST_URI: bolt://127.0.0.1:7687
+      NEO4J_TEST_USER: neo4j
+      NEO4J_TEST_PASSWORD: throwaway-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - name: Wait for Neo4j
+        run: uv run --locked python scripts/wait_for_neo4j.py
+        env:
+          NEO4J_WAIT_URI: bolt://127.0.0.1:7687
+          NEO4J_WAIT_PASSWORD: throwaway-ci
+      - run: uv run --locked pytest -ra
+
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run --locked ruff check
+      - run: uv run --locked ruff format --check
+      - run: uvx yamllint==1.37.1 --strict .
+      - run: shellcheck deploy/kustomize/base/*.sh
+      - name: Render and validate the manifests
+        env:
+          KUSTOMIZE: registry.k8s.io/kustomize/kustomize:v5.8.3@sha256:429eda4a1c76a7de458d0c4ca3ded9b5d764899ff6bdaeccc1d98b1b6ee873e4
+          KUBECONFORM: ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e
+        run: |
+          for dir in base examples/aws-eks examples/mapped-cluster; do
+            docker run --rm -v "$PWD:/work:ro" -w /work "$KUSTOMIZE" build "deploy/kustomize/$dir" \
+              | docker run --rm -i "$KUBECONFORM" -strict -summary -ignore-missing-schemas
+          done
+      - name: actionlint
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+
+  gitleaks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The gitleaks CLI image, not gitleaks-action, which needs a licence for organisation repositories.
+      - name: Scan the history and the tree
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git --redact --verbose --exit-code 1 /repo
+          docker run --rm -v "$PWD:/repo:ro" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            dir --redact --verbose --exit-code 1 /repo
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build linux/amd64 and linux/arm64 (no push)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+      - name: Build linux/amd64 into the runner's Docker
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: sokanzu:ci
+      - name: The image holds the versions pyproject.toml pins
+        run: |
+          docker run --rm --entrypoint /var/cartography/.local/share/uv/tools/cartography/bin/python sokanzu:ci \
+            -c "$(cat scripts/check_image_deps.py)" "$(cat pyproject.toml)"
+          docker run --rm sokanzu:ci version

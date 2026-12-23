@@ -1,0 +1,39 @@
+[
+  {
+    "Arn": "arn:aws:iam::222222222222:role/demo-deploy-admin",
+    "AssumeRolePolicyDocument": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::111111111111:root"}, "Action": "sts:AssumeRole"}
+      ]
+    }
+  },
+  {
+    "Arn": "arn:aws:iam::222222222222:role/demo-audit-reader",
+    "AssumeRolePolicyDocument": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {"AWS": "arn:aws:iam::111111111111:root"},
+          "Action": "sts:AssumeRole",
+          "Condition": {"StringEquals": {"aws:SourceVpc": "vpc-0000000000demo000"}}
+        }
+      ]
+    }
+  },
+  {
+    "Arn": "arn:aws:iam::222222222222:role/demo-ci-only",
+    "AssumeRolePolicyDocument": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Effect": "Allow",
+          "Principal": {"AWS": "arn:aws:iam::111111111111:root"},
+          "Action": "sts:AssumeRole",
+          "Condition": {"ArnLike": {"aws:PrincipalArn": "arn:aws:iam::111111111111:role/ci-*"}}
+        }
+      ]
+    }
+  }
+]

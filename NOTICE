@@ -1,0 +1,11 @@
+Sōkanzu (相関図)
+Copyright 2026 The Sōkanzu Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The path picture renderer (src/sokanzu/path_picture.py) embeds the glyphs of the misc-fixed 6x13 bitmap font from
+X.Org font-misc-misc, which is in the public domain ("Public domain font. Share and enjoy.").
+
+The container image is built on the Cartography image (https://github.com/cartography-cncf/cartography,
+Apache-2.0) and runs next to Neo4j Community Edition (https://neo4j.com, GPLv3), which is used unmodified as a
+separate program.

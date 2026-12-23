@@ -1,0 +1,58 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Sōkanzu on one Kubernetes cluster (docs/architecture.md). A daily CronJob maps the AWS accounts and EKS clusters
+# with Cartography into a pod-local Neo4j writer, adds the facts Cartography lacks, runs the named path queries,
+# uploads the dump and the path rows to S3, imports the rows into DefectDojo, writes the Strix hints and attaches
+# each finding's path picture. A read-only Neo4j reader serves the newest dump. A weekly CronJob ranks and explains
+# the paths with an LLM and checks every step in the graph. Two Neo4j Community instances, no shared listener
+# (docs/decisions/0003-neo4j-community-ce-2.md).
+#
+# An overlay supplies what is yours (docs/integration.md; deploy/kustomize/examples/aws-eks):
+#   ConfigMap sokanzu-config   AWS_REGION, AWS_REGIONS, EXTERNAL_ID, DUMP_BUCKET, DEFECTDOJO_URL, LLM_URL, LLM_MODEL
+#                              and, for the Strix hand-off, STRIX_PRODUCTS_FILE and STRIX_RESULTS_BUCKET
+#   ConfigMap sokanzu-targets  accounts.txt, clusters.txt (and strix-products.txt)
+#   ServiceAccounts            sokanzu (the sync's cloud identity) and neo4j-reader (reads the dumps)
+#   Secrets                    sokanzu (NEO4J_READER_PASSWORD), sokanzu-defectdojo (DEFECTDOJO_API_TOKEN, optional),
+#                              sokanzu-reasoner (LLM_API_KEY, optional)
+#   NetworkPolicies            egress to your DefectDojo and LLM endpoint when they run in the cluster
+
+namespace: sokanzu
+
+resources:
+  - namespace.yaml
+  - sync-cronjob.yaml
+  - reasoner-cronjob.yaml
+  - reader.yaml
+  - rbac.yaml
+  - networkpolicy.yaml
+
+configMapGenerator:
+  # Run by the official Neo4j image; the Python side is in the sokanzu image.
+  - name: sokanzu-neo4j-scripts
+    files:
+      - writer.sh
+      - reader.sh
+  # Mounted as NEO4J_CONF: the whole config of each instance, so the image's conf/ stays untouched.
+  - name: neo4j-writer-conf
+    files:
+      - neo4j.conf=neo4j-writer.conf
+  - name: neo4j-reader-conf
+    files:
+      - neo4j.conf=neo4j-reader.conf
+
+images:
+  # Neo4j 5.26 LTS Community, the version Cartography tests against. Multi-arch index digest.
+  - name: neo4j
+    newName: docker.io/library/neo4j
+    newTag: 5.26.35-community
+    digest: sha256:1d8d184679210c332c1ce719bc6b4d17dbed03ee80c419d0c10296fe6ecf3fd5
+  # Cartography plus the sokanzu package (Dockerfile). Pin the digest of the release you deploy in your overlay.
+  - name: sokanzu
+    newName: ghcr.io/sokanzu-sec/sokanzu
+    newTag: 0.1.0
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: sokanzu
+      app.kubernetes.io/managed-by: kustomize

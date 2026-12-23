@@ -1,0 +1,24 @@
+# The sync Job's only call into this cluster: delete pod neo4j-reader-0 after uploading a new dump, so the
+# StatefulSet recreates it and the new pod loads the new map (sync.py restart_reader). One named pod.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sokanzu-restart-reader
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    resourceNames: ["neo4j-reader-0"]
+    verbs: ["delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sokanzu-restart-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sokanzu-restart-reader
+subjects:
+  - kind: ServiceAccount
+    name: sokanzu
+    namespace: sokanzu

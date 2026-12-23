@@ -1,0 +1,104 @@
+# The weekly Sōkanzu reasoner (`sokanzu reason`, reasoner.py; docs/decisions/0006-checked-steps-only.md).
+#
+# Reruns the named queries on the read-only reader, has the model rank the paths and explain each in
+# steps of one edge and one sentence (read-only Cypher is its only tool), checks that every step's edge is in the
+# graph and on or next to the path (withholding all steps of a path when there are none or one fails), and adds one
+# note per ranked finding of DefectDojo product "Sokanzu (attack paths)". It never marks anything verified.
+#
+# No AWS identity and no Kubernetes token. Egress: DNS and the reader (networkpolicy.yaml), plus the LLM endpoint and
+# DefectDojo, which the overlay allows. Without LLM_API_KEY or DEFECTDOJO_API_TOKEN it does nothing. Give it a key
+# limited to one model with its own budget: that budget is the spend cap.
+#
+# Manual run: kubectl -n sokanzu create job --from=cronjob/sokanzu-reasoner sokanzu-reasoner-$(date +%s)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sokanzu-reasoner
+  labels:
+    app.kubernetes.io/name: sokanzu
+    app.kubernetes.io/component: reasoner
+spec:
+  schedule: "0 9 * * 0" # Sundays, after that day's 02:00 sync and its import
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # A rerun repeats every LLM call; the next week's run is the retry.
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: sokanzu
+            app.kubernetes.io/component: reasoner
+        spec:
+          restartPolicy: Never
+          serviceAccountName: sokanzu-reasoner
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: reasoner
+              image: sokanzu
+              imagePullPolicy: IfNotPresent
+              args: ["reason"]
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: NEO4J_URI
+                  value: bolt://neo4j-reader:7687
+                - name: NEO4J_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: sokanzu
+                      key: NEO4J_READER_PASSWORD
+                - name: LLM_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: sokanzu-reasoner
+                      key: LLM_API_KEY
+                      optional: true
+                # The importer user: a member of product "Sokanzu (attack paths)" only, so the notes land there only.
+                - name: DEFECTDOJO_API_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: sokanzu-defectdojo
+                      key: DEFECTDOJO_API_TOKEN
+                      optional: true
+              envFrom:
+                - configMapRef:
+                    name: sokanzu-config # DEFECTDOJO_URL, LLM_URL, LLM_MODEL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 256Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi
+---
+# No cloud role, no Kubernetes token: the reasoner talks only to the LLM endpoint, the reader and DefectDojo.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sokanzu-reasoner
+automountServiceAccountToken: false

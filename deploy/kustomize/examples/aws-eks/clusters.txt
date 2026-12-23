@@ -1,0 +1,3 @@
+# EKS clusters the map covers. Format: <cluster name>  <account id>  # <note>
+# The account must be in accounts.txt; the cluster needs the read role's access entry and ../mapped-cluster.
+example-production  222222222222  # workload cluster

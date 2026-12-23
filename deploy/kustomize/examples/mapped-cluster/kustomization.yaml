@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Applied to every EKS cluster the map reads. The read role (arn:aws:iam::<account>:role/sokanzu-read) gets an EKS
+# access entry of type STANDARD with Kubernetes group `sokanzu-read` and NO access policy; this binds that group to
+# exactly what Cartography reads (docs/integration.md, "Kubernetes read access").
+resources:
+  - rbac.yaml

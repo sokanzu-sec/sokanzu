@@ -1,0 +1,86 @@
+# What Cartography 0.145.0 lists in a cluster (cartography/intel/kubernetes), plus Karpenter EC2NodeClasses for the
+# facts step. Read-only verbs, and no Secrets on purpose: `list secrets` returns every value. Cartography logs a
+# warning on the 403 and skips its Secret metadata, so the map holds no Secret and no pod-to-Secret link.
+#
+# Not AmazonEKSViewPolicy (it lacks the RBAC objects the map follows from ServiceAccount to Role) and not
+# AmazonEKSAdminViewPolicy (it reads Secrets).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sokanzu-read
+rules:
+  - apiGroups: [""]
+    resources:
+      - namespaces
+      - nodes
+      - pods
+      - services
+      - serviceaccounts
+      - persistentvolumes
+      - persistentvolumeclaims
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "daemonsets", "statefulsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses", "networkpolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["gateways", "httproutes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["elbv2.k8s.aws"]
+    resources: ["targetgroupbindings"]
+    verbs: ["get", "list", "watch"]
+  # Not Cartography: the facts step reads each EC2NodeClass's IMDS settings (src/sokanzu/facts.py).
+  - apiGroups: ["karpenter.k8s.aws"]
+    resources: ["ec2nodeclasses"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sokanzu-read
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: sokanzu-read
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: sokanzu-read
+---
+# Cartography's EKS module reads one ConfigMap for IAM to Kubernetes identity mappings: one named object, not every
+# ConfigMap.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sokanzu-read-aws-auth
+  namespace: kube-system
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["aws-auth"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sokanzu-read-aws-auth
+  namespace: kube-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sokanzu-read-aws-auth
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: sokanzu-read

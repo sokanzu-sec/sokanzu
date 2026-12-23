@@ -1,0 +1,191 @@
+# The daily Sōkanzu map (docs/architecture.md; docs/decisions/0003-neo4j-community-ce-2.md).
+#
+# One pod, two containers that share the emptyDir /handoff:
+#   writer  Neo4j Community on 127.0.0.1 (writer.sh). Not a Service, no other client can reach it.
+#   sync    `sokanzu sync` (sync.py): Cartography over every account in accounts.txt and every cluster in
+#           clusters.txt, each through that account's read-only role; adds the facts Cartography lacks and
+#           runs the named path queries (facts.py, paths.py); then uploads the writer's dump and the path rows
+#           to the bucket, deletes the reader pod so it loads the new map, reimports the rows into DefectDojo
+#           product "Sokanzu (attack paths)" (defectdojo_output.py), uploads a hint file per Strix product to
+#           the Strix results bucket when configured (strix_handoff.py) and attaches each finding's path
+#           picture (path_picture.py). It stops before the dump upload when it read far less than the last
+#           successful run (counts/ in the bucket; docs/decisions/0005-completeness-guard.md).
+# The graph is rebuilt from scratch on every run, so the writer keeps no state and the dump is the
+# backup. A run that fails before the upload changes nothing: the reader keeps serving the last complete
+# map. A failed DefectDojo import, hint or picture upload fails the Job after the new map is live.
+#
+# Manual run: kubectl -n sokanzu create job --from=cronjob/sokanzu-sync sokanzu-sync-$(date +%s)
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sokanzu-sync
+  labels:
+    app.kubernetes.io/name: sokanzu
+    app.kubernetes.io/component: sync
+spec:
+  schedule: "0 2 * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # A rerun repeats every read; the next night's run is the retry.
+      backoffLimit: 0
+      # Measured: two accounts in one region about 9 minutes, one cluster about 1 minute.
+      activeDeadlineSeconds: 7200
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: sokanzu
+            app.kubernetes.io/component: sync
+          annotations:
+            karpenter.sh/do-not-disrupt: "true"
+            # The IRSA web-identity token goes to the sync container only, never to the writer.
+            eks.amazonaws.com/skip-containers: "writer"
+        spec:
+          restartPolicy: Never
+          # The cloud identity (IRSA role, set on the ServiceAccount by the overlay), plus the Kubernetes token
+          # for the one call into this cluster: deleting pod neo4j-reader-0 (rbac.yaml). The Kubernetes token
+          # is mounted into the sync container only (kube-api-access below), not automounted.
+          serviceAccountName: sokanzu
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: writer
+              image: neo4j
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/bash", "/opt/sokanzu-neo4j/writer.sh"]
+              env:
+                - name: NEO4J_CONF
+                  value: /etc/neo4j
+                - name: HANDOFF_DIR
+                  value: /handoff
+              resources:
+                # Heap 1g + page cache 256m (neo4j-writer.conf) + JVM overhead.
+                requests:
+                  cpu: 250m
+                  memory: 1536Mi
+                limits:
+                  cpu: 2000m
+                  memory: 2Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+                runAsUser: 7474
+                runAsGroup: 7474
+              volumeMounts:
+                - name: writer-conf
+                  mountPath: /etc/neo4j
+                  readOnly: true
+                - name: neo4j-scripts
+                  mountPath: /opt/sokanzu-neo4j
+                  readOnly: true
+                - name: handoff
+                  mountPath: /handoff
+                - name: writer-data
+                  mountPath: /data
+                - name: writer-logs
+                  mountPath: /logs
+                - name: writer-tmp
+                  mountPath: /tmp
+            - name: sync
+              image: sokanzu
+              imagePullPolicy: IfNotPresent
+              args: ["sync"]
+              env:
+                - name: ACCOUNTS_FILE
+                  value: /etc/sokanzu/targets/accounts.txt
+                - name: CLUSTERS_FILE
+                  value: /etc/sokanzu/targets/clusters.txt
+                # The importer user: a member of product "Sokanzu (attack paths)" only, not staff. Absent = the
+                # import is skipped (sync.py import_paths).
+                - name: DEFECTDOJO_API_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: sokanzu-defectdojo
+                      key: DEFECTDOJO_API_TOKEN
+                      optional: true
+                - name: HANDOFF_DIR
+                  value: /handoff
+                - name: HOME
+                  value: /tmp
+              envFrom:
+                - configMapRef:
+                    # AWS_REGION(S), EXTERNAL_ID, DUMP_BUCKET, DEFECTDOJO_URL, STRIX_* (kustomization.yaml)
+                    name: sokanzu-config
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 512Mi
+                limits:
+                  cpu: 1000m
+                  memory: 1536Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+                runAsUser: 10001
+                runAsGroup: 10001
+              volumeMounts:
+                - name: targets
+                  mountPath: /etc/sokanzu/targets
+                  readOnly: true
+                - name: handoff
+                  mountPath: /handoff
+                - name: sync-tmp
+                  mountPath: /tmp
+                - name: kube-api-access
+                  mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+                  readOnly: true
+          volumes:
+            - name: neo4j-scripts
+              configMap:
+                name: sokanzu-neo4j-scripts
+            - name: writer-conf
+              configMap:
+                name: neo4j-writer-conf
+            - name: targets
+              configMap:
+                name: sokanzu-targets
+            - name: handoff
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: writer-data
+              emptyDir:
+                sizeLimit: 4Gi
+            - name: writer-logs
+              emptyDir:
+                sizeLimit: 512Mi
+            - name: writer-tmp
+              emptyDir:
+                sizeLimit: 256Mi
+            - name: sync-tmp
+              emptyDir:
+                sizeLimit: 256Mi
+            # What automountServiceAccountToken would mount, for the sync container alone.
+            - name: kube-api-access
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      path: token
+                      expirationSeconds: 3607
+                  - configMap:
+                      name: kube-root-ca.crt
+                      items:
+                        - key: ca.crt
+                          path: ca.crt
+                  - downwardAPI:
+                      items:
+                        - path: namespace
+                          fieldRef:
+                            fieldPath: metadata.namespace

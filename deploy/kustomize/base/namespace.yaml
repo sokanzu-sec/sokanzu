@@ -1,0 +1,11 @@
+# Every pod here meets the restricted Pod Security Standard: non-root, no privilege escalation, all capabilities
+# dropped, RuntimeDefault seccomp, read-only root filesystem.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sokanzu
+  labels:
+    app.kubernetes.io/name: sokanzu
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

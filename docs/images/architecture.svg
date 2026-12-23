@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 660" width="1120" height="660" role="img" aria-labelledby="title desc">
+  <title id="title">Sōkanzu architecture</title>
+  <desc id="desc">A nightly sync job maps AWS accounts and EKS clusters with Cartography into a pod-local Neo4j writer, adds facts, runs named path queries, uploads the dump and rows to S3, imports one DefectDojo finding per path with its picture, and writes Strix hints. A read-only Neo4j reader serves the newest dump to a weekly reasoner whose steps code checks in the graph before it adds a note to each finding.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a4a4a"/>
+    </marker>
+    <style>
+      text { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1a1a1a; }
+      .h { font-size: 15px; font-weight: 600; }
+      .t { font-size: 12.5px; }
+      .s { font-size: 11.5px; fill: #555; }
+      .lane { font-size: 12px; font-weight: 600; fill: #6b6b6b; letter-spacing: 0.06em; }
+      .src { fill: #fdebd0; stroke: #c98a2e; }
+      .job { fill: #ffffff; stroke: #3d6fa8; }
+      .jobbg { fill: #eaf2fb; stroke: #3d6fa8; stroke-dasharray: 5 4; }
+      .store { fill: #f2f2f2; stroke: #7a7a7a; }
+      .llm { fill: #f3e8fb; stroke: #8a55b3; }
+      .out { fill: #e3f4e6; stroke: #3f8f52; }
+      .prove { fill: #fbe5e5; stroke: #b34a4a; }
+      rect { stroke-width: 1.5; }
+      .edge { stroke: #4a4a4a; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+      .edge.dash { stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <!-- Sources -->
+  <text class="lane" x="24" y="34">READ-ONLY SOURCES</text>
+  <rect class="src" x="24" y="50" width="200" height="74" rx="8"/>
+  <text class="h" x="40" y="76">AWS accounts</text>
+  <text class="t" x="40" y="96">IAM, EC2, EKS, S3 …</text>
+  <text class="s" x="40" y="114">via a read role per account</text>
+
+  <rect class="src" x="24" y="144" width="200" height="74" rx="8"/>
+  <text class="h" x="40" y="170">EKS clusters</text>
+  <text class="t" x="40" y="190">pods, nodes, RBAC, IRSA</text>
+  <text class="s" x="40" y="208">no Secrets (403 by design)</text>
+
+  <rect class="src" x="24" y="238" width="200" height="74" rx="8"/>
+  <text class="h" x="40" y="264">Karpenter NodeClasses</text>
+  <text class="t" x="40" y="284">IMDS hop limit, node role</text>
+  <text class="s" x="40" y="302">read by the facts step</text>
+
+  <!-- Nightly sync job -->
+  <text class="lane" x="272" y="34">NIGHTLY SYNC JOB (ONE POD)</text>
+  <rect class="jobbg" x="264" y="46" width="300" height="350" rx="10"/>
+  <rect class="job" x="284" y="62" width="260" height="58" rx="8"/>
+  <text class="h" x="300" y="86">Cartography</text>
+  <text class="s" x="300" y="106">builds the map from nothing each night</text>
+
+  <rect class="job" x="284" y="140" width="260" height="58" rx="8"/>
+  <text class="h" x="300" y="164">Neo4j writer</text>
+  <text class="s" x="300" y="184">Community, 127.0.0.1 only, no state</text>
+
+  <rect class="job" x="284" y="218" width="260" height="58" rx="8"/>
+  <text class="h" x="300" y="242">Completeness guard</text>
+  <text class="s" x="300" y="262">a count at 0 or below half: stop, upload nothing</text>
+
+  <rect class="job" x="284" y="296" width="260" height="84" rx="8"/>
+  <text class="h" x="300" y="320">Facts + named queries</text>
+  <text class="s" x="300" y="340">AP_CAN_ASSUME with conditions,</text>
+  <text class="s" x="300" y="356">NodeClass IMDS, unverified_keys;</text>
+  <text class="s" x="300" y="372">Cypher in git → one row per path</text>
+
+  <path class="edge" d="M414,120 L414,138"/>
+  <path class="edge" d="M414,198 L414,216"/>
+  <path class="edge" d="M414,276 L414,294"/>
+
+  <path class="edge" d="M224,87 C244,87 254,91 282,91"/>
+  <path class="edge" d="M224,181 C250,181 256,104 282,100"/>
+  <path class="edge" d="M224,275 C250,275 256,338 282,338"/>
+
+  <!-- Storage and reader -->
+  <text class="lane" x="612" y="34">STATE</text>
+  <rect class="store" x="604" y="84" width="220" height="92" rx="8"/>
+  <text class="h" x="620" y="110">S3 bucket</text>
+  <text class="t" x="620" y="130">dumps/ (the map, its backup)</text>
+  <text class="t" x="620" y="148">paths/ (rows), counts/ (guard)</text>
+  <text class="s" x="620" y="166">a failed run uploads nothing</text>
+
+  <rect class="store" x="604" y="200" width="220" height="92" rx="8"/>
+  <text class="h" x="620" y="226">Neo4j reader</text>
+  <text class="t" x="620" y="246">newest dump, read-only database</text>
+  <text class="t" x="620" y="264">Cypher cannot open a connection</text>
+  <text class="s" x="620" y="282">reloaded after every upload</text>
+
+  <path class="edge" d="M544,169 C576,169 576,130 602,130"/>
+  <path class="edge" d="M714,176 L714,198"/>
+
+  <!-- Reasoner -->
+  <text class="lane" x="612" y="322">WEEKLY REASONER</text>
+  <rect class="llm" x="604" y="334" width="220" height="104" rx="8"/>
+  <text class="h" x="620" y="360">LLM ranks and explains</text>
+  <text class="t" x="620" y="380">one tool: read-only Cypher</text>
+  <text class="h" x="620" y="406">Verifier (code)</text>
+  <text class="t" x="620" y="426">each step's edge is in the graph</text>
+  <path class="edge" d="M800,292 L800,332"/>
+
+  <!-- Outputs -->
+  <text class="lane" x="868" y="34">INBOX</text>
+  <rect class="out" x="860" y="84" width="236" height="176" rx="8"/>
+  <text class="h" x="876" y="110">DefectDojo</text>
+  <text class="t" x="876" y="130">product “Sokanzu (attack paths)”</text>
+  <text class="t" x="876" y="150">one finding per path, unverified</text>
+  <text class="t" x="876" y="170">path as numbered steps + picture</text>
+  <text class="t" x="876" y="190">closes when the path is gone</text>
+  <text class="t" x="876" y="210">weekly note: rank + checked steps</text>
+  <text class="s" x="876" y="240">a person decides</text>
+
+  <text class="lane" x="868" y="322">PROVER</text>
+  <rect class="prove" x="860" y="334" width="236" height="104" rx="8"/>
+  <text class="h" x="876" y="360">Strix (optional)</text>
+  <text class="t" x="876" y="380">generic hint per product,</text>
+  <text class="t" x="876" y="398">no identifiers; tries it on staging</text>
+  <text class="s" x="876" y="424">proof (request + response) or nothing</text>
+
+  <path class="edge" d="M564,62 L978,62 L978,82"/>
+  <text class="s" x="600" y="56">findings + path pictures (reimport)</text>
+  <path class="edge" d="M824,386 C842,386 842,230 858,230"/>
+  <text class="s" x="830" y="300">notes</text>
+  <path class="edge dash" d="M414,380 L414,476 L978,476 L978,440"/>
+  <text class="s" x="430" y="494">hints: hypotheses/&lt;product&gt;.md through the Strix results bucket (optional)</text>
+
+  <!-- Legend -->
+  <rect x="24" y="520" width="1072" height="116" rx="8" fill="#fafafa" stroke="#dddddd"/>
+  <text class="h" x="40" y="546">Findings are dots, attacks are lines.</text>
+  <text class="t" x="40" y="568">Scanners report single weaknesses. Sōkanzu joins AWS and Kubernetes in one graph so a chain such as</text>
+  <text class="t" x="40" y="586">pod → node → instance metadata → node role → read every secret is one row, found by a query in git, not by the model.</text>
+  <text class="t" x="40" y="610">Engine first: code finds the path. The LLM only ranks and explains, and code checks every edge it cites. A path stays a hypothesis</text>
+  <text class="t" x="40" y="628">until a person or Strix proves it.</text>
+</svg>

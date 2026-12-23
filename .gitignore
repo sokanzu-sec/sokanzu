@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+demo/out/
+# A real map is a map of how to break in: never commit a dump, a path file or a picture of one.
+*.dump
+paths*.json
+.env

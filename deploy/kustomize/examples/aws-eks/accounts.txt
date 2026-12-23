@@ -1,0 +1,4 @@
+# AWS accounts the map covers. Format: <account id>  # <note>
+# Each needs the read role (docs/integration.md, "Read role") and an entry in iam/sync-role-policy.json.
+111111111111  # hub: the account Sōkanzu runs in
+222222222222  # workload
