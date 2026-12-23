@@ -9,7 +9,7 @@ license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.13,<3.14"
 # Exactly the versions inside the pinned Cartography image: the image provides them at run time (the package is
 # copied in without dependencies), so the tests run against the same code. CI checks the image against these pins.
-dependencies = ["boto3==1.40.61", "kubernetes==37.0.3", "neo4j==6.4.1"]
+dependencies = ["boto3==1.45.5", "kubernetes==37.0.3", "neo4j==6.4.1"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: System Administrators",
