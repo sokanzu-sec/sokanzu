@@ -10,3 +10,4 @@ demo/out/
 *.dump
 paths*.json
 .env
+out/

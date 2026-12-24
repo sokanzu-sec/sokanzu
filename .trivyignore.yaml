@@ -1,0 +1,38 @@
+# Trivy findings of `just appsec` that were looked at and set aside, each with its reason (`statement`).
+# A vulnerability is set aside until a date (`expired_at`), never for good: on that day it is reported again and
+# decided again. docs/runbooks/appsec-scans.md has the rules.
+
+vulnerabilities:
+  # perl-base comes with Debian in the Cartography base image (Dockerfile). The image runs Python only: nothing in
+  # it calls Perl, and no input reaches a Perl regular expression or Archive::Tar. Debian has fixed all three in
+  # perl 5.40.1-6+deb13u1; they leave with the first Cartography image built on it. Until then they would fail
+  # the gate (a Critical with a fix) on every change, none of which could fix them.
+  - id: CVE-2026-13221
+    purls: ["pkg:deb/debian/perl-base"]
+    expired_at: 2027-01-31
+    statement: Base image package, Perl is not run; fixed by a Cartography image on perl 5.40.1-6+deb13u1.
+  - id: CVE-2026-42496
+    purls: ["pkg:deb/debian/perl-base"]
+    expired_at: 2027-01-31
+    statement: Base image package, Perl is not run; fixed by a Cartography image on perl 5.40.1-6+deb13u1.
+  - id: CVE-2026-8376
+    purls: ["pkg:deb/debian/perl-base"]
+    expired_at: 2027-01-31
+    statement: Base image package, Perl is not run (and the flaw is in 32-bit builds); fixed as the two above.
+
+misconfigurations:
+  # Trivy reads deploy/kustomize/base before kustomize renders it. The rendered manifests have what these two
+  # checks miss: kustomization.yaml sets the namespace and pins both images (`just lint` renders them).
+  - id: KSV-0013
+    paths: ["deploy/kustomize/base/*.yaml"]
+    statement: Not ":latest"; kustomization.yaml pins neo4j by digest and sokanzu by version.
+  - id: KSV-0110
+    paths: ["deploy/kustomize/base/*.yaml"]
+    statement: Not the default namespace; kustomization.yaml sets the namespace sokanzu.
+  # Kubernetes does not read a Dockerfile's HEALTHCHECK, and both images run a command to its end.
+  - id: DS-0026
+    statement: No long-running process to check; the workloads are Kubernetes jobs and a scanner.
+  # `FROM opengrep-${TARGETARCH}` names an earlier stage of the same file, not an untagged image.
+  - id: DS-0001
+    paths: ["scripts/appsec/opengrep.Dockerfile"]
+    statement: A build stage chosen by architecture; every stage is FROM scratch.
