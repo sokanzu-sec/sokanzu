@@ -20,6 +20,7 @@ env:
 
 jobs:
   test:
+    name: Tests
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -49,6 +50,7 @@ jobs:
       - run: uv run --locked pytest -ra
 
   lint:
+    name: Lint
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -76,6 +78,7 @@ jobs:
             rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
 
   gitleaks:
+    name: Secret scan
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -94,6 +97,7 @@ jobs:
             dir --redact --verbose --exit-code 1 /repo
 
   image:
+    name: Image build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

@@ -1,5 +1,9 @@
 # Sōkanzu (相関図)
 
+[![ci](https://github.com/sokanzu-sec/sokanzu/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sokanzu-sec/sokanzu/actions/workflows/ci.yml)
+[![appsec](https://github.com/sokanzu-sec/sokanzu/actions/workflows/appsec.yml/badge.svg?branch=main)](https://github.com/sokanzu-sec/sokanzu/actions/workflows/appsec.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/sokanzu-sec/sokanzu/badge)](https://scorecard.dev/viewer/?uri=github.com/sokanzu-sec/sokanzu)
+
 **Attack paths across AWS and Kubernetes, found by code, explained by an LLM, checked by code, decided by a
 person.**
 
@@ -74,6 +78,7 @@ http://127.0.0.1:17474 for you to explore. `just demo-down` removes it. Then:
 just test-all    # every test, including the queries against a real Neo4j
 just lint
 just image       # linux/amd64 and linux/arm64
+just appsec      # the security scans CI runs, in pinned containers
 ```
 
 ## Deploy
@@ -95,6 +100,10 @@ Every path is a hypothesis until a person or a test proves it. Next: [roadmap](d
 
 A deployed map describes how to break into your infrastructure. Keep the reader, the bucket and any local copy as
 private as your secrets. To report a vulnerability in Sōkanzu itself, see [SECURITY.md](SECURITY.md).
+
+The repository scans itself on every change and every week: Opengrep, osv-scanner, Trivy and zizmor report to
+GitHub code scanning, and OpenSSF Scorecard scores how the repository is kept
+([AppSec scans](docs/runbooks/appsec-scans.md)).
 
 ## License
 

@@ -10,18 +10,27 @@ on:
 permissions:
   contents: read
 
+# A tag is released once: a second push of the same tag waits for the first run and never stops it half-way,
+# between the push of the image and its signature.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   ci:
-    uses: ./.github/workflows/ci.yml
+    # A reusable workflow called by path runs from the commit of this run, never from a checked-out workspace,
+    # which is the risk the `$/` form removes. actionlint 1.7.12, the newest, does not read `$/` yet.
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
 
   image:
+    name: Build, push and sign the image
     needs: ci
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       contents: read
-      packages: write
-      id-token: write
+      packages: write # push the image to ghcr.io
+      id-token: write # the OIDC identity cosign signs with
     env:
       IMAGE: ghcr.io/sokanzu-sec/sokanzu
     steps:

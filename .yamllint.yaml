@@ -3,6 +3,7 @@ extends: default
 ignore: |
   .venv/
   demo/out/
+  out/
 
 rules:
   line-length:
