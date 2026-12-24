@@ -86,9 +86,9 @@ red on the day it is added teaches people to ignore it.
 - The `Upload` jobs, one per scan, are the only ones that may write, and only security events. They run when a gate
   failed too, so the finding that failed the run is in code scanning. A pull request from a fork gets a read-only
   token from GitHub and is scanned but not uploaded.
-- Results are under **Security → Code scanning**. Each scan is its own analysis there, with the tool name
-  (Opengrep, osv-scanner, Trivy, zizmor, Scorecard) and the category `opengrep`, `osv-scanner`, `trivy-fs`,
-  `trivy-image`, `zizmor` or `scorecard`: filter with `tool:Trivy` or by branch.
+- Results are under **Security → Code scanning**. Each scan is its own analysis there, with the tool's name
+  (`opengrep`, `osv-scanner`, `Trivy`, `zizmor`, `Scorecard`) and the category `opengrep`, `osv-scanner`,
+  `trivy-fs`, `trivy-image`, `zizmor` or `scorecard`: filter with `tool:Trivy`, and by branch.
 - On a pull request, code scanning compares the branch with `main` and comments on the lines of a new result.
 - A result of `trivy-image` has no file in the repository: it is filed under `out/appsec/sokanzu-image.tar`, and
   its message names the package and the fixed version.
