@@ -104,6 +104,11 @@ just scorecard          # scores github.com/sokanzu-sec/sokanzu as it is on GitH
 
 It hands your `gh` login's token to the Scorecard container, which reads the repository's settings with it.
 
+The repository allows GitHub's own actions and a short list of others (Settings → Actions → General).
+`scorecard.yml` needs `ossf/scorecard-action@*` on that list; without it the run ends as a startup failure, before
+any job. `appsec.yml` uses only allowed actions, which is why it installs `just` from its release, checked against
+the file's SHA-256, and not with an action.
+
 ## A result: fix it, or set it aside in the repository
 
 Fix it when it is real. When it is not, say so where the next reader will find it: in the repository, next to the

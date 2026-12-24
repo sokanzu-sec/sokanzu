@@ -29,9 +29,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
-        with:
-          tool: just@1.60.0
+      # just 1.60.0 from its release, checked against the SHA-256 of that file: the repository allows few actions,
+      # and none that installs it.
+      - name: Install just
+        env:
+          JUST_URL: https://github.com/casey/just/releases/download/1.60.0/just-1.60.0-x86_64-unknown-linux-musl.tar.gz
+          JUST_SHA256: c8f0c3c43a4ad4061857a491dce23427f2828f24cff2ebb6dd8d8024ba79a131
+        run: |
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/just.tar.gz" "$JUST_URL"
+          echo "$JUST_SHA256  $RUNNER_TEMP/just.tar.gz" | sha256sum --check
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$RUNNER_TEMP/just.tar.gz" -C "$HOME/.local/bin" just
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Run the scanners and the policy gates
         env:
           # For zizmor's online audits (known-vulnerable or impostor action commits); read-only.
