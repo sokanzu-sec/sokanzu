@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from sokanzu import facts
 
 ACCOUNT_A = "111111111111"
@@ -558,3 +560,45 @@ def test_every_edge_giving_a_role_to_a_service_gets_its_keys_whatever_its_type()
         "ASSUMES": ["aws:SourceAccount"],
         "HAS_TASK_ROLE": ["aws:SourceAccount"],
     }
+
+
+class Transactions:
+    """A session that records the edges of each write transaction; the one numbered `fail_at` raises."""
+
+    def __init__(self, fail_at=None):
+        self.written, self.fail_at = [], fail_at
+
+    def execute_write(self, work):
+        if len(self.written) == self.fail_at:
+            raise RuntimeError("the transaction failed")
+        return work(self)
+
+    def run(self, _query, edges):
+        self.written.append(edges)
+        return self
+
+    def consume(self):
+        return None
+
+
+def test_the_edges_are_written_in_transactions_of_at_most_batch_size(monkeypatch):
+    monkeypatch.setattr(facts, "BATCH_SIZE", 10)
+    edges = [{"edge": str(i)} for i in range(25)]
+    session = Transactions()
+    facts.write_in_batches(session, facts.WRITE_KEYS, edges)
+    assert [len(batch) for batch in session.written] == [10, 10, 5]
+    assert [edge for batch in session.written for edge in batch] == edges
+
+
+def test_no_edge_needs_no_transaction():
+    session = Transactions()
+    facts.write_in_batches(session, facts.WRITE, [])
+    assert session.written == []
+
+
+def test_a_failed_batch_fails_the_write_and_stops_it(monkeypatch):
+    monkeypatch.setattr(facts, "BATCH_SIZE", 10)
+    session = Transactions(fail_at=1)
+    with pytest.raises(RuntimeError, match="the transaction failed"):
+        facts.write_in_batches(session, facts.WRITE, [{"edge": str(i)} for i in range(25)])
+    assert [len(batch) for batch in session.written] == [10]

@@ -47,6 +47,9 @@ import re
 
 FACT_SOURCE = "sokanzu-facts"
 
+# Rows per write transaction. One transaction for every edge of a large map exceeds the writer's heap.
+BATCH_SIZE = 10_000
+
 STATEMENTS = """
 MATCH (principal:AWSPrincipal)-[:POLICY]->(:AWSPolicy)-[:STATEMENT]->(s:AWSPolicyStatement)
 WHERE principal.arn IS NOT NULL
@@ -153,13 +156,23 @@ def unverified_keys(edge: dict) -> list[str]:
     return sorted(min(blocks, key=len, default=set()))
 
 
+def write_in_batches(session, query: str, edges: list[dict]) -> None:
+    """Run query with $edges set to one slice of BATCH_SIZE edges at a time, each slice in a transaction of its own.
+
+    A failed slice raises, so the run fails before `synced` (sync.py); the slices already written are never dumped.
+    """
+    for start in range(0, len(edges), BATCH_SIZE):
+        batch = edges[start : start + BATCH_SIZE]
+        session.execute_write(lambda tx, batch=batch: tx.run(query, edges=batch).consume())
+
+
 def add_condition_facts(session) -> int:
     """Write unverified_keys on the edges CONDITIONS lists; returns how many rest on an unevaluated key."""
     edges = [
         {"edge": record["edge"], "keys": unverified_keys(record.data())}
         for record in session.run(CONDITIONS, services=list(SERVICES))
     ]
-    session.execute_write(lambda tx: tx.run(WRITE_KEYS, edges=edges).consume())
+    write_in_batches(session, WRITE_KEYS, edges)
     return sum(bool(edge["keys"]) for edge in edges)
 
 
@@ -347,7 +360,7 @@ def add_assume_facts(session, trusts: list[dict]) -> int:
     """Write every assume edge these trusts (role_trusts) allow; returns how many were written."""
     statements = [record.data() for record in session.run(STATEMENTS)]
     edges = assume_edges(statements, trusts)
-    session.execute_write(lambda tx: tx.run(WRITE, edges=edges).consume())
+    write_in_batches(session, WRITE, edges)
     return len(edges)
 
 
