@@ -68,6 +68,7 @@ What is a wide finding?
    already exists.
 4. **Positive-only proof.** A proof raises a path to proven. A missing or failed proof never closes a path and never
    lowers one.
+   *Note, 2026-12-27:* "proven" is a support label, not a third band (see "Settled after acceptance", 2).
 5. **A wide finding is one per choke point.** It lists what sits behind the choke point and carries one witness path
    as evidence.
 

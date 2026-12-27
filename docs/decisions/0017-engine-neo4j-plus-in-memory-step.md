@@ -95,6 +95,9 @@ Cutting the cloud reads:
 5. **The nightly rebuild stays. There is no persistent map.**
 6. **Cloud reads are cut first by reading only the Cartography modules the queries need**, then by parallel jobs per
    account if a run still nears the 2-hour limit.
+   *Note, 2026-12-27:* the order changed after acceptance: one real run is measured per module first, the cut
+   follows what the queries and the derivation rules read, and parallel jobs are deferred (see "Settled after
+   acceptance", 1).
 
 The measurements did not force the choice of language: up to 10x Python is fast enough inside a job that cloud reads
 dominate, and the investigation left the language open. Go was chosen by the project owner, with the driver as the
