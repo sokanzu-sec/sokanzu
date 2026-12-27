@@ -9,7 +9,7 @@ import pathlib
 import neo4j
 import pytest
 
-from sokanzu import path_picture
+from sokanzu import facts, path_picture
 
 DEMO = pathlib.Path(__file__).resolve().parents[1] / "demo"
 spec = importlib.util.spec_from_file_location("run_demo", DEMO / "run_demo.py")
@@ -78,6 +78,33 @@ def test_the_outputs_are_written(demo):
     pictures = sorted((out / "pictures").glob("*.png"))
     assert len(pictures) == len(rows)
     assert {path_picture.render(row).file_title() for row in rows.values()}  # renders without error
+
+
+FACTS = """
+MATCH (a)-[r]->(b) WHERE r:AP_CAN_ASSUME OR r.unverified_keys IS NOT NULL
+RETURN type(r) AS type, coalesce(a.arn, a.id, a.name) AS start, coalesce(b.arn, b.id, b.name) AS end,
+       properties(r) AS properties
+"""
+
+
+def written_facts(session) -> list[str]:
+    return sorted(json.dumps(record.data(), sort_keys=True) for record in session.run(FACTS))
+
+
+def test_the_facts_written_in_batches_equal_those_written_at_once(session, tmp_path, monkeypatch):
+    run_demo.run(session, tmp_path / "at-once")
+    at_once = written_facts(session)
+    assert len(at_once) < facts.BATCH_SIZE  # one transaction per write
+
+    transactions = []
+    execute_write = session.execute_write
+    monkeypatch.setattr(facts, "BATCH_SIZE", 2)
+    monkeypatch.setattr(session, "execute_write", lambda work: transactions.append(work) or execute_write(work))
+    run_demo.run(session, tmp_path / "batched")
+    assert written_facts(session) == at_once
+    assume = sum(json.loads(row)["type"] == "AP_CAN_ASSUME" for row in at_once)
+    clusters = len(json.loads((DEMO / "nodeclasses.json").read_text()))  # one EC2NodeClass write each, not batched
+    assert len(transactions) == -(-assume // 2) + -(-(len(at_once) - assume) // 2) + clusters
 
 
 def test_a_database_that_is_not_the_demos_is_refused(session):
