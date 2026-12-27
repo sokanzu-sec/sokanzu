@@ -64,8 +64,7 @@ as a regression test (0001). The model adds to them and replaces none.
 **Proposed, to be confirmed** (suggestions of this record, not part of the accepted choice). *Note, 2026-12-27:*
 five of the twelve were confirmed after acceptance and are marked below; the other seven stay proposed.
 
-- *Marked.* (Confirmed 2026-12-27, as "marked model-proposed".) Every such finding says that a model proposed it and
-  that it is unproven.
+- *Marked.* (Confirmed 2026-12-27.) Every such finding says that a model proposed it and that it is unproven.
 - *Kept apart.* (Confirmed 2026-12-27.) Model-proposed findings are never mixed with code-found paths: not in one
   list and not in one count.
 - *No effect on other findings.* (Confirmed 2026-12-27.) A model-proposed finding never closes another finding and
@@ -96,7 +95,7 @@ five of the twelve were confirmed after acceptance and are marked below; the oth
 Settled by the project owner on 2026-12-27, after this record was accepted. Nothing here is built.
 
 1. **Five guard rails are confirmed.** A model-proposed finding is:
-   - *marked model-proposed*;
+   - *marked* model-proposed and unproven;
    - *kept apart* from code-found paths;
    - *without effect on other findings*;
    - *published all or nothing*;
@@ -115,8 +114,6 @@ Settled by the project owner on 2026-12-27, after this record was accepted. Noth
 
 Proposed, to be confirmed (not settled above):
 
-- The exact words of the mark. "Marked model-proposed" is confirmed; whether the mark also says "unproven", as the
-  list above suggests, is not.
 - How "kept apart" is done in DefectDojo. A separate test is one way and stays proposed.
 
 ## What this supersedes
@@ -141,8 +138,7 @@ tool.
   acceptance").
 - What the edge check proves: every cited edge is in the graph. What it does not prove: that the chain can be
   walked. An edge that exists need not pass control. For a capability edge a rule says that it does; for a raw edge
-  only the model does. This is why marking such a finding unproven is proposed above (the mark "model-proposed"
-  is confirmed since; the word "unproven" is still proposed).
+  only the model does. This is why marking such a finding unproven is proposed above (confirmed since).
 - The verifier checks claims against the graph. When the graph is wrong, it confirms a wrong path (the lesson in
   0004's context). That limit is unchanged.
 - Prompt injection gains a second effect. Before, the worst case was the wording of a note on a finding (0006). Now

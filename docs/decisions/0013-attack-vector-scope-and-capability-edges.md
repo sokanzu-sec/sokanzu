@@ -127,18 +127,6 @@ chain 2  (ServiceAccount)-[:AP_HOLDS {rule: 'irsa'}]->(role)-[:AP_CAN_ASSUME]->(
 The names of the seven edges, their derivations and the five properties are the investigation's design. They are
 reasoned from what was read and measured, and are not a fact until built and tested.
 
-## Notes after acceptance
-
-Added on 2026-12-27, after this record was accepted. They change no decision and no earlier text.
-
-- **Six edges have a derivation; one is open.** The title and option D say "seven capability edges derived by
-  code". The table gives a derivation for six. What structure `AP_EXECUTES` is derived from is not decided, as its
-  row says.
-- **Chain 1 starts at the pod.** The diagram under "Both directions" draws the `imds-hop-limit` rule from the
-  container, and the line for chain 1 draws the same rule from `(pod)`. The `(pod)` wording of chain 1 holds, as in
-  the Context and in [concepts](../concepts.md). Like every name here it is the investigation's design, not a fact
-  until built.
-
 ## Consequences
 
 - A new query reads "from a source of kind X to a target of kind Y over `AP_` edges" (0017 says how such a wide
