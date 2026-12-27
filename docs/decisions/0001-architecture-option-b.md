@@ -1,6 +1,8 @@
 # 0001. Own graph, deterministic path engine, LLM as analyst, code verifier (option B)
 
-Status: Accepted
+Status: Accepted. One principle is superseded by [0012](0012-llm-proposed-paths.md) (2026-12-27, not built): "the
+LLM only ranks and explains" no longer limits what the LLM may do; it may also propose paths, as findings marked
+model-proposed and unproven. Everything else here stands, and the text below is kept as written.
 
 ## Context
 
