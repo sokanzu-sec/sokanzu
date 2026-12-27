@@ -1,6 +1,7 @@
 # 0018. Benchmarks: KubeHound first, then Prowler Attack Paths
 
-Status: Accepted, not run (2026-12-27)
+Status: Accepted, not run (2026-12-27). Amended 2026-12-27, after acceptance: the Visa harness will not be run or
+fed into the graph; see "Settled after acceptance". The earlier text is kept.
 
 ## Context
 
@@ -46,6 +47,19 @@ is new in 0013, while Prowler Attack Paths tests the part Sōkanzu already has.
 - Proposed, to be confirmed (as in 0012): no self-graded quality number is published from a benchmark.
 - BloodHound CE stays a roadmap evaluation, not a benchmark.
 - Not verified: anything about the three projects beyond their READMEs and repository metadata as of 2026-12-25.
+
+## Settled after acceptance
+
+Settled by the project owner on 2026-12-27, after this record was accepted.
+
+- **The Visa Vulnerability Agentic Harness will not be run and will not be fed into the graph.** Only its ideas are
+  borrowed, as 0012, 0014, 0015 and 0016 record. The Context calls it "a possible source of application findings";
+  that no longer holds. It is not a benchmark and not a source plugin of 0014.
+
+Possible later, not a decision:
+
+- A harness layer of Sōkanzu's own may be planned. Nothing about it is decided: not that it will be built, and not
+  what it would cover.
 
 ## Sources
 

@@ -1,6 +1,8 @@
 # 0017. Neo4j stays the store, with an in-memory reachability step in Go; the nightly rebuild stays
 
-Status: Accepted, not built (2026-12-27). Builds on 0002 and 0003.
+Status: Accepted, not built (2026-12-27). Builds on 0002 and 0003. Amended 2026-12-27, after acceptance: the order
+of the cut in cloud reads and the reasoner's tool are settled; see "Settled after acceptance". The earlier text is
+kept and marked where it changed.
 
 ## Context
 
@@ -93,6 +95,9 @@ Cutting the cloud reads:
 5. **The nightly rebuild stays. There is no persistent map.**
 6. **Cloud reads are cut first by reading only the Cartography modules the queries need**, then by parallel jobs per
    account if a run still nears the 2-hour limit.
+   *Note, 2026-12-27:* the order changed after acceptance: one real run is measured per module first, the cut
+   follows what the queries and the derivation rules read, and parallel jobs are deferred (see "Settled after
+   acceptance", 1).
 
 The measurements did not force the choice of language: up to 10x Python is fast enough inside a job that cloud reads
 dominate, and the investigation left the language open. Go was chosen by the project owner, with the driver as the
@@ -112,16 +117,34 @@ measured).
   conditions), and the shortest path may rest on an unverified condition while a longer clean path exists, so the
   search should prefer clean edges.
 - The ban on open-ended listing is a written rule today. How it is enforced (a test over the query files, a timeout
-  on the nightly queries, which have none) is not decided.
-- **Open: the module list against the wider scope.** 0013 needs more of the map (DNS, CloudFront, WAF, load
-  balancers), and 0014 needs the GuardDuty nodes. "Only what the queries need" must therefore follow what the
-  queries and the derivation rules read, or the cut removes their inputs.
-- **Open: parallel jobs against the pod-local writer.** 0003 puts the writer on 127.0.0.1 inside the one sync pod,
+  on the nightly queries, which have none) is not decided. (Settled 2026-12-27 for the reasoner's Cypher tool
+  only: see "Settled after acceptance", 2.)
+- **Settled 2026-12-27 (see "Settled after acceptance", 1); was open: the module list against the wider scope.**
+  0013 needs more of the map (DNS, CloudFront, WAF, load balancers), and 0014 needs the GuardDuty nodes. "Only what
+  the queries need" must therefore follow what the queries and the derivation rules read, or the cut removes their
+  inputs.
+- **Deferred 2026-12-27 with the parallel jobs themselves (see "Settled after acceptance", 1); was open: parallel
+  jobs against the pod-local writer.** 0003 puts the writer on 127.0.0.1 inside the one sync pod,
   and the facts step needs every account in one graph, because a trust in one account names principals of another.
   How parallel per-account jobs feed one writer is to be designed before step 6 goes that far.
 - Measured in the same work and not part of this decision: with the deployed heap, two fact writes of 0.1.0 fail at
   100x, because each runs in one transaction; the same Cypher in batches of 10,000 works. That is a separate fix.
 - Not verified: any of this on a real map; the time of a real Cartography run per module.
+
+## Settled after acceptance
+
+Settled by the project owner on 2026-12-27, after this record was accepted. Nothing here is built.
+
+1. **Cloud reads: measure first, then cut.** One real run is measured per module. Then the reads are cut to what
+   the queries and the derivation rules read, not to what the queries alone need. Parallel jobs per account are
+   deferred. This changes the order in point 6 of the Decision, which is kept as written above.
+2. **The reasoner keeps its Cypher tool until the typed-question service of 0016 exists**, with a timeout and a
+   test for the banned open-ended form (Decision, point 2).
+
+Proposed, to be confirmed (not settled above):
+
+- The same enforcement for the nightly query files: a test over them and a timeout on the nightly queries.
+- When parallel jobs are taken up again, and how per-account jobs would feed the one writer of 0003.
 
 ## Sources
 

@@ -14,3 +14,7 @@ built ([decisions](decisions/README.md)).
 | Findings on the graph | attach what other tools report to the graph entities it is about, through exact typed keys only: a host finding to its load balancer, a cloud check to its resource, a runtime alert to its pod. First sources: DefectDojo, AWS GuardDuty and Falco, with an observation store ([0014](decisions/0014-observations-source-plugins-event-store.md)) | an application weakness becomes the first hop of a path |
 | More path queries | internet-exposed workload → ServiceAccount → role with data reads; `iam:PassRole` chains; re-use of published Apache-2.0 privilege-escalation queries; from there the whole attack vector over seven capability edges ([0013](decisions/0013-attack-vector-scope-and-capability-edges.md)) | the library is three queries today |
 | Container-escape edges | `AP_ESCAPES` edges derived from the pod and container properties Cartography writes (host namespaces, host mounts, capabilities), with the `privileged` flag from another tool ([0013](decisions/0013-attack-vector-scope-and-capability-edges.md)); KubeHound is the first benchmark ([0018](decisions/0018-benchmarks-kubehound-then-prowler.md)) | Cartography has no such edge |
+
+Possible later, not decided and not in the order above: a harness layer of Sōkanzu's own. The Visa Vulnerability
+Agentic Harness itself will not be run or fed into the graph
+([0018](decisions/0018-benchmarks-kubehound-then-prowler.md)).

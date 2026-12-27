@@ -1,6 +1,7 @@
 # 0016. Agents ask typed questions, with caller identity, limits and audit; no raw Cypher for agents
 
-Status: Accepted, not built (2026-12-27). Rests on 0009; applies the line of 0010 to agents.
+Status: Accepted, not built (2026-12-27). Rests on 0009; applies the line of 0010 to agents. Amended 2026-12-27,
+after acceptance: the reasoner's own tool is settled; see "Settled after acceptance". The earlier text is kept.
 
 ## Context
 
@@ -89,13 +90,27 @@ Not offered: Cypher, "list every role", any export, any write, any question whos
 - A new always-on service: something to secure, authenticate and keep alive, which 0008 avoided for a UI. It is
   built when the first agent needs it.
 - The reader stays read-only and Bolt stays closed to agents (0003).
-- **Open: the reasoner's own tool.** 0006 gives the weekly reasoner read-only Cypher. This record is about agents
-  that call Sōkanzu from outside it and does not change 0006. Whether the reasoner moves to typed questions too is
-  to be decided when the service exists.
+- **Settled 2026-12-27 (see "Settled after acceptance"); was open: the reasoner's own tool.** 0006 gives the weekly
+  reasoner read-only Cypher. This record is about agents that call Sōkanzu from outside it and does not change 0006.
+  Whether the reasoner moves to typed questions too is to be decided when the service exists.
 - If an agent's explanation goes back into a finding, code checks each cited edge first (0006), and for a capability
   edge its basis too (0013).
 - The same rule covers any second tool the reasoner gains: a call outside its permitted set is refused at execution.
 - Not verified: which questions agents will ask in practice; the cost of the service under concurrent load.
+
+## Settled after acceptance
+
+Settled by the project owner on 2026-12-27, after this record was accepted. Nothing here is built.
+
+- **The reasoner keeps its Cypher tool until the typed-question service exists**, with a timeout and a test for the
+  banned open-ended form of 0017. "No raw Cypher for agents" (Decision, point 1) is about agents that call Sōkanzu
+  from outside it, as before.
+
+Proposed, to be confirmed (not settled above):
+
+- That the reasoner moves to typed questions once the service exists. The sentence above implies it and does not
+  say how.
+- What the timeout covers beyond the 20 s server-side limit the tool has today (Context), and where the test runs.
 
 ## Sources
 

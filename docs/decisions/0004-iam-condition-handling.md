@@ -1,6 +1,8 @@
 # 0004. Evaluate aws:PrincipalArn, mark every other condition; the trust-policy Deny limit
 
-Status: Accepted
+Status: Accepted. Note, 2026-12-27: [0015](0015-finding-shape-and-severity.md) (accepted, not built) adds a second
+reason to report a path one severity lower. It was settled that the reasons do not stack: a path is reported at
+most one step lower in total. The text below is kept as written and describes what is built.
 
 ## Context
 
