@@ -1,6 +1,8 @@
 # 0015. What a finding is: structural identity, two severity bands, positive-only proof, one finding per choke point
 
-Status: Accepted, not built (2026-12-27). Builds on 0004, 0005 and 0007.
+Status: Accepted, not built (2026-12-27). Builds on 0004, 0005 and 0007. Amended 2026-12-27, after acceptance: the
+two open points and the meaning of the bands are settled; see "Settled after acceptance". The earlier text is kept
+and marked where it changed.
 
 ## Context
 
@@ -74,21 +76,44 @@ What is a wide finding?
 - A scanner outage cannot close a path: the row comes from structure, and the weakness only moves its band. With the
   per-source guard of 0014, an outage does not move the band either: the last observations are kept, marked stale.
 - Expect many latent rows. A threshold on what a path reaches may be needed; none is decided.
-- **Open: severity is in the finding key today.** A severity change therefore opens a new finding and closes the old
-  one, because DefectDojo keeps a matched finding's severity as first imported (paths.py). A path that moves between
-  bands would lose its triage history at each move, which is against the intent of point 1. To be settled when this
-  is built: take the band out of the key and update the severity another way, or express the band without the
-  severity field.
-- **Open: the identity of a choke-point finding.** Proposed here: the key is the choke point and the question asked;
-  the list of what sits behind it is detail, not identity, so the finding survives a change in that list. The
-  witness path must be chosen the same way on every run, as the queries pick their sample today (0007), or the
-  picture would change every night.
+- **Settled 2026-12-27 (see "Settled after acceptance", 1); was open: severity is in the finding key today.** A
+  severity change therefore opens a new finding and closes the old one, because DefectDojo keeps a matched finding's
+  severity as first imported (paths.py). A path that moves between bands would lose its triage history at each move,
+  which is against the intent of point 1. To be settled when this is built: take the band out of the key and update
+  the severity another way, or express the band without the severity field.
+- **Settled 2026-12-27 (see "Settled after acceptance", 3); was open: the identity of a choke-point finding.**
+  Proposed here: the key is the choke point and the question asked; the list of what sits behind it is detail, not
+  identity, so the finding survives a change in that list. The witness path must be chosen the same way on every
+  run, as the queries pick their sample today (0007), or the picture would change every night.
 - The proven-by-Strix link on the roadmap gets its rule from point 4. A proof on staging says something about
   production only through a shared image or repository (0010, 0014), so the link itself is still to be designed.
 - 0012 proposes, and does not yet decide, that a model-proposed finding never raises or closes another finding. No
-  proof is needed for such a finding to exist.
+  proof is needed for such a finding to exist. (Confirmed in 0012 on 2026-12-27, after acceptance.)
 - Not verified: how many latent paths a real map yields; whether a choke-point finding reads well to the person who
   must fix it.
+
+## Settled after acceptance
+
+Settled by the project owner on 2026-12-27, after this record was accepted. Nothing here is built.
+
+1. **Severity leaves the finding key.** The band is shown as a label. Before this is built, one test establishes
+   what DefectDojo does with a finding on re-import. Until then the code keeps severity in the key (paths.py), and
+   a changed severity still opens a new finding.
+2. **Two severity bands only**, latent and supported (Decision, point 3). "Proven" and "observed" are support
+   labels (the `support` property of 0013), not further bands. A path is reported **at most one step lower in
+   total**: the "one severity lower" rules do not stack. Those rules are the unevaluated condition of 0004, point 2
+   of this record and, if it is confirmed, the severity cap proposed in 0012.
+3. **A choke-point finding's identity is the choke point plus the question.** Only a question with no fixed number
+   of hops is wide. The three named queries stay as they are: one row, one finding.
+
+Proposed, to be confirmed (not settled above):
+
+- How the band label is carried in DefectDojo, and whether its severity field also changes. The test in point 1
+  comes first.
+- Which band a path with a proof and no known weakness is in. Point 4 of the Decision says a proof "raises a path
+  to proven"; with "proven" as a support label, that sentence names a label and not a third band.
+- That the list behind a choke point is detail and not identity, and that the witness path is chosen the same way
+  on every run (both proposed under Consequences).
 
 ## Sources
 
