@@ -1,6 +1,9 @@
 # 0006. The LLM explains only in steps whose edge code finds in the graph
 
-Status: Accepted
+Status: Accepted. Changed by [0012](0012-llm-proposed-paths.md) and extended by
+[0013](0013-attack-vector-scope-and-capability-edges.md) (2026-12-27, neither built): a path the model proposes is
+not one of the week's rows (step 3) and passes the edge check instead, and for a capability edge the verifier also
+checks its basis. The text below is kept as written and describes what is built.
 
 ## Context
 

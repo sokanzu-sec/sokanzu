@@ -1,5 +1,9 @@
 # Let code find the path, let the LLM explain it
 
+> Note, 2026-12-27: [0012](../decisions/0012-llm-proposed-paths.md) (accepted, not built) changes one point of this
+> note. An LLM may also propose paths, as findings, so "No LLM in this step" (step 2) holds for the named queries
+> only. The note is kept as it was written.
+
 Scanners give you a list of findings. An attacker does not think in lists; an attacker thinks in chains: "this pod
 can reach that node role, and that role can read every SSM parameter". Sōkanzu turns cloud and Kubernetes inventory
 into a graph and looks for chains. The order matters:

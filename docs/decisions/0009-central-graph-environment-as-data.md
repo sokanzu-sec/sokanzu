@@ -1,6 +1,6 @@
 # 0009. One central graph, with the environment as data (option D)
 
-Status: Proposed, not built
+Status: Accepted, not built (accepted 2026-12-27; proposed before)
 
 ## Context
 
@@ -19,13 +19,17 @@ production when its name ends with `STRIX_CLUSTER_SUFFIX` (`-production` by defa
 | C. One database per environment in one server | Invisible across databases | Multi-database is an Enterprise feature |
 | **D. One central graph; each account and cluster carries its environment as a property** | Visible and queryable | A field in the targets files and one property per node |
 
-## Decision (proposed)
+## Decision
 
 D. One central graph, built by one deployment. The targets files say which environment each account and cluster
 belongs to; the sync writes it as a property (for example `sokanzu_environment`) on the `AWSAccount` and
 `KubernetesCluster` nodes after Cartography runs. Queries and hints filter and report by that property instead of by
 names, and a new query can ask the question options A and C cannot: which path leaves a lower environment and
 reaches a higher one.
+
+Accepted before the first source plugin is built, because two later decisions rest on it: the instance bindings of
+[0014](0014-observations-source-plugins-event-store.md) and the per-caller environment scopes of
+[0016](0016-agent-facing-interface.md).
 
 ## Consequences (when built)
 

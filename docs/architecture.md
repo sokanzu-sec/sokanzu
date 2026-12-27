@@ -6,6 +6,9 @@ Sōkanzu runs as two Kubernetes CronJobs and one StatefulSet in one namespace (`
 two images: `ghcr.io/sokanzu-sec/sokanzu` (the pinned Cartography image plus this package) and the official Neo4j
 5.26 Community image. The reasons for each choice are in [decisions/](decisions/README.md).
 
+This page describes what is built (0.1.0). Decisions 0012 to 0018 are accepted and not built; nothing below does
+what they describe yet.
+
 ## The nightly run
 
 One pod, two containers sharing an emptyDir `/handoff`:
