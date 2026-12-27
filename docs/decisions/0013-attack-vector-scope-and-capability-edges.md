@@ -1,7 +1,6 @@
 # 0013. The whole attack vector in both directions, on seven capability edges derived by code
 
-Status: Accepted, not built (2026-12-27). Extends the verifier of 0006; builds on 0004. Corrected 2026-12-27, after
-acceptance, in two places: see "Corrections after acceptance".
+Status: Accepted, not built (2026-12-27). Extends the verifier of 0006; builds on 0004.
 
 ## Context
 
@@ -72,8 +71,7 @@ data (0009).
    structure.
 3. *Observations*: what other tools report. They attach only through exact typed keys (0014).
 
-**The seven edges.** The prefix `AP_` and the edge `AP_CAN_ASSUME` exist today (0004). Six of the seven have a
-derivation in the table; the derivation of `AP_EXECUTES` is open.
+**The seven edges.** The prefix `AP_` and the edge `AP_CAN_ASSUME` exist today (0004).
 
 | Edge | Meaning | Derived from | Marked when nobody evaluated it |
 |---|---|---|---|
@@ -122,23 +120,24 @@ A synthetic `internet` node is added so that an inbound path has a start.
 chains of 0001 become:
 
 ```
-chain 1  (container)-[:AP_HOLDS {rule: 'imds-hop-limit'}]->(node role)
+chain 1  (pod)-[:AP_HOLDS {rule: 'imds-hop-limit'}]->(node role)
 chain 2  (ServiceAccount)-[:AP_HOLDS {rule: 'irsa'}]->(role)-[:AP_CAN_ASSUME]->(role)
 ```
 
 The names of the seven edges, their derivations and the five properties are the investigation's design. They are
 reasoned from what was read and measured, and are not a fact until built and tested.
 
-## Corrections after acceptance
+## Notes after acceptance
 
-Made on 2026-12-27, after this record was accepted. They change no decision.
+Added on 2026-12-27, after this record was accepted. They change no decision and no earlier text.
 
 - **Six edges have a derivation; one is open.** The title and option D say "seven capability edges derived by
   code". The table gives a derivation for six. What structure `AP_EXECUTES` is derived from is not decided, as its
-  row says. A sentence under "The seven edges" now says so.
-- **Chain 1 starts at the container.** The diagram under "Both directions" draws the `imds-hop-limit` rule from the
-  container, and the line for chain 1 drew the same rule from `(pod)`. The line now reads `(container)`, the node
-  at which `AP_EXECUTES` ends. Like every name here it is the investigation's design, not a fact until built.
+  row says.
+- **Chain 1 starts at the pod.** The diagram under "Both directions" draws the `imds-hop-limit` rule from the
+  container, and the line for chain 1 draws the same rule from `(pod)`. The `(pod)` wording of chain 1 holds, as in
+  the Context and in [concepts](../concepts.md). Like every name here it is the investigation's design, not a fact
+  until built.
 
 ## Consequences
 

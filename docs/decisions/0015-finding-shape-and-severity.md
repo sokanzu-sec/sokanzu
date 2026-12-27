@@ -112,8 +112,7 @@ Proposed, to be confirmed (not settled above):
   comes first.
 - Which band a path with a proof and no known weakness is in. Point 4 of the Decision says a proof "raises a path
   to proven"; with "proven" as a support label, that sentence names a label and not a third band.
-- That the list behind a choke point is detail and not identity, and that the witness path is chosen the same way
-  on every run (both proposed under Consequences).
+- That the witness path is chosen the same way on every run (proposed under Consequences).
 
 ## Sources
 

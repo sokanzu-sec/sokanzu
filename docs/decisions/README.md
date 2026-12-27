@@ -8,9 +8,8 @@ means the direction is decided and the code does not do it yet. They say of each
 read in a source, or reasoned, and what was not verified.
 
 The calls those records and their review left open were settled later on 2026-12-27. Each answer is in the record
-it concerns, in a section "Settled after acceptance" (in 0013, "Corrections after acceptance"), with a dated note in
-the status line; the earlier text is kept. What is still only proposed is listed there as "proposed, to be
-confirmed".
+it concerns, in a section "Settled after acceptance", with a dated note in the status line; the earlier text is
+kept. What is still only proposed is listed there as "proposed, to be confirmed".
 
 | # | Decision | Status |
 |---|---|---|
@@ -26,7 +25,7 @@ confirmed".
 | [0010](0010-strix-hints-without-identifiers.md) | Hints for Strix carry the kind of path, never an identifier | Accepted |
 | [0011](0011-name-sokanzu.md) | The name Sōkanzu (相関図), `sokanzu` in identifiers | Accepted |
 | [0012](0012-llm-proposed-paths.md) | An LLM may propose attack paths, as findings | Accepted, not built |
-| [0013](0013-attack-vector-scope-and-capability-edges.md) | The whole attack vector in both directions, on seven capability edges derived by code (six have a derivation; that of `AP_EXECUTES` is open) | Accepted, not built |
+| [0013](0013-attack-vector-scope-and-capability-edges.md) | The whole attack vector in both directions, on seven capability edges derived by code | Accepted, not built |
 | [0014](0014-observations-source-plugins-event-store.md) | Observations from other tools: source plugins, exact typed keys and an event store | Accepted, not built |
 | [0015](0015-finding-shape-and-severity.md) | Structural finding identity, two severity bands, positive-only proof, one finding per choke point | Accepted, not built |
 | [0016](0016-agent-facing-interface.md) | Agents ask typed questions, with caller identity, limits and audit; no raw Cypher for agents | Accepted, not built |
