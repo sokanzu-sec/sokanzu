@@ -76,7 +76,7 @@ data (0009).
 | Edge | Meaning | Derived from | Marked when nobody evaluated it |
 |---|---|---|---|
 | `AP_REACHES` | a position at A can open a connection to B | `DNS_POINTS_TO`, `PROTECTS`, `ELBV2_LISTENER`, `EXPOSE`, `USES_LOAD_BALANCER`, `TARGETS`, `ROUTES`, `exposed_internet`, security group edges; outbound: routes and gateways | WAF rules, security groups, NACLs, NetworkPolicy, authentication at layer 7 |
-| `AP_EXECUTES` | reaching A lets the attacker run code as workload B | nothing in structure: it needs a weakness on A, B, B's image or B's repository | the weakness is the precondition (0015) |
+| `AP_EXECUTES` | reaching A lets the attacker run code as workload B | open: what structure the edge is derived from is not decided. A weakness on A, B, B's image or B's repository is its `requires` precondition and sets its `support`, not its existence | the weakness is the precondition (0015) |
 | `AP_ESCAPES` | control of container A gives control of node B | `host_pid`, `host_network`, `host_path_volume_paths` on the pod; `added_capabilities`, `allow_privilege_escalation` on the container; `RUNS_ON` | the `privileged` flag, which Cartography lacks |
 | `AP_HOLDS` | control of A gives the credentials of identity B | `USES_SERVICE_ACCOUNT`; `ASSUMES_ROLE`; `RUNS_ON` + `IS_INSTANCE` + `STS_ASSUMEROLE_ALLOW` with the IMDS properties; `AP_INSTANCE_ROLE` | token automount, hop limit, IMDSv2 |
 | `AP_CAN_ASSUME` | identity A can become identity B | the existing fact | 0004, unchanged |

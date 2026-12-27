@@ -6,7 +6,8 @@ Status: Accepted, not built (2026-12-27). Rests on 0009.
 
 The map says how things connect. Other tools say which link is weak (a scanner), which link someone proved (a
 tester) and which link someone is using now (a runtime sensor). The roadmap item "Findings on the graph" asked for
-the first of these. 0013 makes all three necessary: its `AP_EXECUTES` edge exists only when a weakness supports it.
+the first of these. 0013 makes all three necessary: its `AP_EXECUTES` edge carries a weakness as a `requires`
+precondition, and an observation changes the edge's `support`, not its existence.
 
 A design investigation on 2026-12-25 read the output formats of 16 tools in each tool's own source, read DefectDojo
 at tag 3.6.201, and ran one join experiment on Cartography's real node shapes. The tool records in that experiment

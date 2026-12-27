@@ -11,19 +11,20 @@ lower, labelled (0004). A path that disappears closes on the next run, which is 
 
 0013 and 0014 put three new pressures on that shape.
 
-- **A path may need a weakness.** `AP_EXECUTES` exists only when a weakness supports it. In the join experiment
-  (measured, synthetic records) a query gated on a code-execution weakness returned 1 path, and 0 after the
-  weaknesses were removed; without the gate it returned 1 path from structure alone. If a row exists only while a
-  weakness is present, a scanner outage removes the row and the import closes a finding nobody fixed. That is the
-  failure of 0005 from a new cause (reasoned).
+- **A path may need a weakness.** `AP_EXECUTES` carries the weakness as a `requires` precondition (0013); a known
+  weakness changes the edge's `support`, not its existence. In the join experiment (measured, synthetic records) a
+  query gated on a code-execution weakness returned 1 path, and 0 after the weaknesses were removed; without the
+  gate it returned 1 path from structure alone. If a row exists only while a weakness is present, a scanner outage
+  removes the row and the import closes a finding nobody fixed. That is the failure of 0005 from a new cause
+  (reasoned).
 - **Evidence is volatile.** A weakness comes and goes with scanner runs and triage. A runtime event is about one
   moment.
 - **A wide question returns more rows than people can read** (measured on synthetic graphs, 0017): at ten times a
   mid-size organisation the cross-account query alone returns 3,848 rows, and each is a finding. At a hundred times
   the three queries return 39,568. On the worst-case graph at that size "every entry point to every crown jewel" is
-  8.4 million pairs. Drawing one path picture took 19 to 43 ms, so 39,568 pictures would take about 28 minutes
-  (reasoned from a sample of 20). Directed choke points (dominators) over the same graphs took 0.2 s in Python and
-  0.01 s in Go at ten times.
+  8.4 million pairs. Drawing one path picture took 19 to 43 ms, so 39,568 pictures would take up to about 28
+  minutes (about 12.5 minutes at 19 ms each; reasoned from a sample of 20). Directed choke points (dominators) over
+  the same graphs took 0.2 s in Python and 0.01 s in Go at ten times.
 
 One more input, read in the comparison with the Visa Vulnerability Agentic Harness: "A failed live test is not proof
 of safety, and a live proof outranks a model's refutation."
@@ -84,8 +85,8 @@ What is a wide finding?
   picture would change every night.
 - The proven-by-Strix link on the roadmap gets its rule from point 4. A proof on staging says something about
   production only through a shared image or repository (0010, 0014), so the link itself is still to be designed.
-- A model-proposed finding (0012) follows the same rules: it never raises or closes another finding, and no proof is
-  needed for it to exist.
+- 0012 proposes, and does not yet decide, that a model-proposed finding never raises or closes another finding. No
+  proof is needed for such a finding to exist.
 - Not verified: how many latent paths a real map yields; whether a choke-point finding reads well to the person who
   must fix it.
 

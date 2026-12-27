@@ -1,4 +1,4 @@
-# 0012. An LLM may propose attack paths, as findings marked model-proposed and unproven
+# 0012. An LLM may propose attack paths, as findings
 
 Status: Accepted, not built (2026-12-27). Supersedes one principle of 0001 and one rule of 0006: see "What this
 supersedes".
@@ -32,7 +32,7 @@ it in view:
 |---|---|---|
 | A. Never | Keeps "the LLM never decides what a path is" with no exception | Coverage grows only as fast as people write queries |
 | B. The LLM may propose a new query; a person reviews and merges it | The model widens coverage; every path still comes from a named query in git, and the same input still gives the same rows | A review step and tests for each proposed query. This was the comparison's recommendation |
-| **C. The LLM may propose paths, reported as findings marked unproven** | Fastest coverage; the model can report a chain no query describes yet | Gives up "the same input gives the same rows" for these findings; brings back the noise risk 0001 named |
+| **C. The LLM may propose paths, reported as findings** | Fastest coverage; the model can report a chain no query describes yet | Gives up "the same input gives the same rows" for these findings; brings back the noise risk 0001 named |
 
 ## Decision
 
@@ -57,16 +57,13 @@ as a regression test (0001). The model adds to them and replaces none.
 5. An edge that rests on an unevaluated condition is printed with that condition, and its path is never called
    confirmed (0004; 0006, step 4).
 
-**That this choice implies** (part of the decision):
-
-1. **Marked.** Every such finding says that a model proposed it and that it is unproven.
-2. **Kept apart.** Model-proposed findings are never mixed with code-found paths: not in one list and not in one
-   count.
-3. **No effect on other findings.** A model-proposed finding never closes another finding and never raises one, in
-   severity or in support (0015). A proposal the model does not repeat closes nothing either.
-
 **Proposed, to be confirmed** (suggestions of this record, not part of the accepted choice):
 
+- *Marked.* Every such finding says that a model proposed it and that it is unproven.
+- *Kept apart.* Model-proposed findings are never mixed with code-found paths: not in one list and not in one
+  count.
+- *No effect on other findings.* A model-proposed finding never closes another finding and never raises one, in
+  severity or in support (0015). A proposal the model does not repeat closes nothing either.
 - *Identity.* The finding key is a hash of the proposal's ordered edge list, never of model text, so the same
   proposal on two runs is one finding. This is the structural identity 0015 requires.
 - *A separate DefectDojo test.* Each list has its own test, so closing old findings in one never touches the other.
@@ -77,7 +74,7 @@ as a regression test (0001). The model adds to them and replaces none.
   finding closes when an edge is gone or when a person closes it. Two runs of a model differ, so silence from the
   model is not a fix.
 - *Severity cap.* A model-proposed finding is reported one severity lower than a named query would report the same
-  reach, as every other unproven thing is (0004, 0015).
+  reach, as a path that rests on something nobody evaluated is (0004, 0015).
 - *A budget.* A cap on proposals per run; what exceeds it is counted, not published.
 - *Rule or claim, per step.* Each step says whether its edge is a capability edge, where a rule in code says that
   control passes (0013), or a raw structure edge, where only the model says so.
@@ -103,17 +100,17 @@ tool.
 
 ## Consequences
 
-- For the model-proposed list, the same input no longer gives the same findings. The code-found list stays
-  reproducible, which is one reason the two are kept apart.
+- For model-proposed findings, the same input no longer gives the same findings. The paths code finds stay
+  reproducible. This is one reason keeping the two apart is proposed above.
 - What the edge check proves: every cited edge is in the graph. What it does not prove: that the chain can be
   walked. An edge that exists need not pass control. For a capability edge a rule says that it does; for a raw edge
-  only the model does. Hence "unproven".
+  only the model does. This is why marking such a finding unproven is proposed above.
 - The verifier checks claims against the graph. When the graph is wrong, it confirms a wrong path (the lesson in
   0004's context). That limit is unchanged.
 - Prompt injection gains a second effect. Before, the worst case was the wording of a note on a finding (0006). Now
   a name in the map can steer the model to propose a path, or to stay silent about one. The edge check bounds the
-  first: the model cannot cite an edge that is not there. Nothing bounds the second, which is why a missing proposal
-  closes nothing and the named queries stay.
+  first: the model cannot cite an edge that is not there. Nothing bounds the second, which is why the named queries
+  stay and why it is proposed above that a missing proposal closes nothing.
 - The noise 0001 named is a risk again. Not measured for Sōkanzu: how many proposals a real map yields, and what
   share a person accepts.
 - People get more findings to triage in DefectDojo, of a less certain kind.

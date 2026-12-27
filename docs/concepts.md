@@ -117,8 +117,7 @@ only the reader. Read-only comes from the design, not from a paid feature
 **The core idea: engine first, LLM second.** The deterministic engine finds paths. The LLM only ranks and explains.
 The verifier makes sure the explanation matches the map. LLMs that write their own graph queries fail often, and
 LLM-built attack graphs are mostly noise, so in what is built today the LLM never decides what a path is.
-[0012](decisions/0012-llm-proposed-paths.md) (accepted, not built) lets it also propose paths, as findings marked
-model-proposed and unproven, kept apart from the ones code found and still checked edge by edge.
+[0012](decisions/0012-llm-proposed-paths.md) (accepted, not built) lets it also propose paths, as findings.
 
 ## 7. The two chains it was built for
 

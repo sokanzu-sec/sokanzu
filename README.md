@@ -43,7 +43,7 @@ which is why no AWS-only or Kubernetes-only tool sees them:
 - **Engine first.** Named queries in git find the paths: the same input gives the same rows every day, and a query
   doubles as a regression test for the fix that removes its path. In what is built today the LLM never decides what
   a path is; [0012](docs/decisions/0012-llm-proposed-paths.md) (accepted, not built) lets it also propose paths, as
-  findings marked model-proposed and unproven and kept apart from the ones code found.
+  findings.
 - **Conditions are evaluated or marked, never ignored.** `aws:PrincipalArn` is evaluated; any other IAM condition
   keeps the path, one severity lower, labelled `unverified condition: <keys>`.
 - **A partial map changes nothing.** Cartography logs read errors and exits 0; a completeness guard stops a run
