@@ -1,7 +1,7 @@
-# AppSec scans: Opengrep, osv-scanner, Trivy (tree and image) and zizmor, on every pull request and push to main,
-# and weekly, because the advisory databases change while the code does not. The scans are defined once, in the
-# justfile (`just appsec`); this workflow runs them and hands each report to GitHub code scanning. The policy
-# gates, triage and suppression are in docs/runbooks/appsec-scans.md.
+# AppSec scans: Opengrep, osv-scanner, Trivy (the tree, the image and the Neo4j image) and zizmor, on every pull
+# request and push to main, and weekly, because the advisory databases change while the code does not. The scans
+# are defined once, in the justfile (`just appsec`); this workflow runs them and hands each report to GitHub code
+# scanning. The policy gates, triage and suppression are in docs/runbooks/appsec-scans.md.
 name: appsec
 
 on:
@@ -75,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [opengrep, osv-scanner, trivy-fs, trivy-image, zizmor]
+        tool: [opengrep, osv-scanner, trivy-fs, trivy-image, trivy-neo4j, zizmor]
     steps:
       # The upload reads the sources to fingerprint each result, which is how an alert survives a moved line.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,7 +85,10 @@ jobs:
         with:
           name: sarif
           path: out/sarif
+      # A scanner that failed left no report. The Scan job has said so and, unless the scan is report-only
+      # (trivy-neo4j), has failed for it; there is nothing to upload.
       - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: ${{ hashFiles(format('out/sarif/{0}.sarif', matrix.tool)) != '' }}
         with:
           sarif_file: out/sarif/${{ matrix.tool }}.sarif
           category: ${{ matrix.tool }}

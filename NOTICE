@@ -9,3 +9,7 @@ X.Org font-misc-misc, which is in the public domain ("Public domain font. Share 
 The container image is built on the Cartography image (https://github.com/cartography-cncf/cartography,
 Apache-2.0) and runs next to Neo4j Community Edition (https://neo4j.com, GPLv3), which is used unmodified as a
 separate program.
+
+The Kubernetes JSON schemas in scripts/lint/kubernetes-schemas are copied unmodified from
+https://github.com/yannh/kubernetes-json-schema (Apache-2.0), which generates them from the Kubernetes
+OpenAPI specification. They are used by `just lint` only and are not in the image.

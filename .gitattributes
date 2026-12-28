@@ -1,0 +1,2 @@
+# Generated elsewhere and committed as they are (scripts/lint/kubernetes-schemas/README.md).
+scripts/lint/kubernetes-schemas/*.json linguist-generated=true

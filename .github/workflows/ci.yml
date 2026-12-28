@@ -67,10 +67,14 @@ jobs:
         env:
           KUSTOMIZE: registry.k8s.io/kustomize/kustomize:v5.8.3@sha256:429eda4a1c76a7de458d0c4ca3ded9b5d764899ff6bdaeccc1d98b1b6ee873e4
           KUBECONFORM: ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e
+          SCHEMAS: scripts/lint/kubernetes-schemas
+        # Against the schemas in the repository, as `just lint` does: kubeconform runs without a network.
         run: |
           for dir in base examples/aws-eks examples/mapped-cluster; do
             docker run --rm -v "$PWD:/work:ro" -w /work "$KUSTOMIZE" build "deploy/kustomize/$dir" \
-              | docker run --rm -i "$KUBECONFORM" -strict -summary -ignore-missing-schemas
+              | docker run --rm -i --network none -v "$PWD/$SCHEMAS:/schemas:ro" "$KUBECONFORM" \
+                  -strict -summary -skip ExternalSecret \
+                  -schema-location '/schemas/{{.ResourceKind}}{{.KindSuffix}}.json'
           done
       - name: actionlint
         run: |
@@ -100,11 +104,20 @@ jobs:
     name: Image build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      # Two builds, each for its own check, and neither is kept: without these, each adds a build summary and a
+      # .dockerbuild artifact to the run's page.
+      DOCKER_BUILD_SUMMARY: "false"
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          # No GitHub Actions cache of the emulator image: runs that start together all try to save the one cache
+          # entry, and all but one log "Failed to save: Unable to reserve cache". The pull it saves takes seconds.
+          cache-image: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build linux/amd64 and linux/arm64 (no push)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

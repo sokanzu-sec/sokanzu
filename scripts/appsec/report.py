@@ -1,10 +1,11 @@
 """The summary and the policy gates of `just appsec`, and the category of a local upload.
 
-report.py gate TOOL... [--failed TOOL...]
+report.py gate TOOL... [--report-only TOOL...] [--failed TOOL...]
     Count the results of out/sarif/<TOOL>.sarif, print the table and exit
       1 when a gate fails: Trivy reports a CRITICAL vulnerability that has a fix, or a secret in the image;
       2 when a scanner did not write its report.
-    Every other result is reported, not enforced. docs/runbooks/appsec-scans.md explains the gates.
+    Every other result is reported, not enforced. A --report-only tool is counted and never fails the run,
+    whatever it found and even when it wrote no report. docs/runbooks/appsec-scans.md explains the gates.
 
 report.py categorise FILE TOOL
     Print FILE with runs[].automationDetails.id set to "<TOOL>/", the category the workflow's upload gives it,
@@ -14,6 +15,7 @@ report.py categorise FILE TOOL
 import json
 import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 OUT = Path("out")
@@ -81,17 +83,20 @@ def markdown(rows: dict, problems: list[str], verdict: str) -> str:
     return "\n".join([*lines, "", f"**{verdict}**", *(f"- {problem}" for problem in problems), ""])
 
 
-def gate(tools: list[str], failed: list[str], out: Path) -> int:
-    rows, missing, violations = {}, [], []
+def gate(tools: list[str], failed: list[str], out: Path, report_only: Sequence[str] = ()) -> int:
+    rows, missing, violations, notes = {}, [], [], []
     for tool in tools:
         path = out / "sarif" / f"{tool}.sarif"
         if tool in failed or not path.is_file():
             rows[tool] = None
-            missing.append(f"{tool}: the scanner failed and wrote no report (see its output above)")
+            if tool in report_only:
+                notes.append(f"{tool}: the scanner failed and wrote no report; it is report-only and fails nothing")
+            else:
+                missing.append(f"{tool}: the scanner failed and wrote no report (see its output above)")
             continue
         rows[tool] = count(json.loads(path.read_text(encoding="utf-8")))
         trivy_report = out / "appsec" / f"{tool}.json"
-        if tool.startswith("trivy-") and trivy_report.is_file():
+        if tool.startswith("trivy-") and tool not in report_only and trivy_report.is_file():
             violations += trivy_violations(json.loads(trivy_report.read_text(encoding="utf-8")), tool)
 
     if missing:
@@ -100,7 +105,7 @@ def gate(tools: list[str], failed: list[str], out: Path) -> int:
         code, verdict = 1, "appsec: FAILED a policy gate (docs/runbooks/appsec-scans.md)"
     else:
         code, verdict = 0, "appsec: passed the policy gates; the results above are reported, not enforced"
-    problems = missing + violations
+    problems = missing + violations + notes
 
     print()
     print(table(rows))
@@ -123,9 +128,16 @@ def categorise(sarif: dict, tool: str) -> dict:
 
 def main(argv: list[str]) -> int:
     match argv:
-        case ["gate", *rest] if rest and rest[0] != "--failed":
-            split = rest.index("--failed") if "--failed" in rest else len(rest)
-            return gate(rest[:split], rest[split + 1 :], OUT)
+        case ["gate", *rest]:
+            lists = {"tools": [], "--report-only": [], "--failed": []}
+            current = lists["tools"]
+            for arg in rest:
+                if arg in lists:
+                    current = lists[arg]
+                else:
+                    current.append(arg)
+            if lists["tools"]:
+                return gate(lists["tools"], lists["--failed"], OUT, lists["--report-only"])
         case ["categorise", file, tool]:
             json.dump(categorise(json.loads(Path(file).read_text(encoding="utf-8")), tool), sys.stdout)
             return 0

@@ -14,6 +14,13 @@ test_bolt_port := env("SOKANZU_TEST_BOLT_PORT", "17689")
 demo_password := "sokanzu-demo"
 test_password := "sokanzu-test"
 
+# The Kubernetes schemas `lint` checks the rendered manifests against. They are committed, so that lint downloads
+# nothing: one file per kind the manifests hold, of one Kubernetes version, from one commit of
+# yannh/kubernetes-json-schema. `just lint-schemas` fetches them again (scripts/lint/kubernetes-schemas/README.md).
+k8s_schemas := "scripts/lint/kubernetes-schemas"
+k8s_schemas_source := "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.36.8-standalone-strict"
+k8s_kinds := "clusterrole-rbac-v1 clusterrolebinding-rbac-v1 configmap-v1 cronjob-batch-v1 namespace-v1 networkpolicy-networking-v1 role-rbac-v1 rolebinding-rbac-v1 service-v1 serviceaccount-v1 statefulset-apps-v1"
+
 # The AppSec scanners (docs/runbooks/appsec-scans.md), each pinned by version and by the digest of its multi-arch
 # index, which holds linux/amd64 and linux/arm64: none needs emulation. Opengrep ships no image; its binary and
 # its rules are pinned in scripts/appsec/opengrep.Dockerfile.
@@ -56,7 +63,18 @@ lint:
     yamllint --strict .
     shellcheck deploy/kustomize/base/*.sh
     for dir in base examples/aws-eks examples/mapped-cluster; do \
-      kustomize build "deploy/kustomize/$dir" | kubeconform -strict -summary -ignore-missing-schemas; \
+      kustomize build "deploy/kustomize/$dir" | kubeconform -strict -summary -skip ExternalSecret \
+        -schema-location '{{ k8s_schemas }}/{{{{.ResourceKind}}{{{{.KindSuffix}}.json'; \
+    done
+
+# Fetch the Kubernetes schemas of `lint` again: after moving their pin (above), or for a manifest of a new kind.
+lint-schemas:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rm -f {{ k8s_schemas }}/*.json
+    for kind in {{ k8s_kinds }}; do
+      curl --fail --silent --show-error --location --retry 3 --output "{{ k8s_schemas }}/$kind.json" \
+        "{{ k8s_schemas_source }}/$kind.json"
     done
 
 # Build the image for both architectures (no push).
@@ -74,7 +92,8 @@ image-check version="0.0.0-dev":
       "sokanzu:{{ version }}-$(docker info --format '{{{{.Architecture}}' | sed 's/x86_64/amd64/;s/aarch64/arm64/')" \
       -c "$(cat scripts/check_image_deps.py)" "$(cat pyproject.toml)"
 
-# Run every AppSec scanner, write out/sarif/<tool>.sarif, print the counts and apply the policy gates.
+# Run every AppSec scanner, write out/sarif/<tool>.sarif, print the counts and apply the policy gates (trivy-neo4j
+# is report-only: it is counted, and fails nothing).
 appsec:
     #!/usr/bin/env bash
     set -uo pipefail
@@ -82,14 +101,14 @@ appsec:
     # Which commit the reports describe, for appsec-upload; a scan of uncommitted changes describes none.
     commit=$(git rev-parse --verify HEAD 2>/dev/null) && [ -z "$(git status --porcelain)" ] || commit=uncommitted
     echo "$commit" > out/appsec/commit
-    tools=(opengrep osv-scanner trivy-fs trivy-image zizmor)
+    tools=(opengrep osv-scanner trivy-fs trivy-image trivy-neo4j zizmor)
     failed=()
     for tool in "${tools[@]}"; do
       rm -f "out/sarif/$tool.sarif"
       echo "appsec: $tool" >&2
       just "appsec-$tool" || failed+=("$tool")
     done
-    {{ report }} gate "${tools[@]}" --failed ${failed[@]+"${failed[@]}"}
+    {{ report }} gate "${tools[@]}" --report-only trivy-neo4j --failed ${failed[@]+"${failed[@]}"}
 
 # Opengrep (SAST): the community Python and GitHub Actions rules on the tree, with no network.
 appsec-opengrep: _appsec-out
@@ -125,6 +144,15 @@ appsec-trivy-image version="0.0.0-dev": _appsec-out
     scan=(image --scanners vuln,secret --ignorefile .trivyignore.yaml --input out/appsec/sokanzu-image.tar)
     {{ trivy }} "${scan[@]}" --format sarif --output out/sarif/trivy-image.sarif
     {{ trivy }} "${scan[@]}" --skip-db-update --format json --output out/appsec/trivy-image.json
+
+# Trivy on the Neo4j image the deployment and the tests run, pulled by the scanner: vulnerable packages. Report only.
+appsec-trivy-neo4j: _appsec-out
+    #!/usr/bin/env bash
+    set -euo pipefail
+    arch=$(docker info --format '{{{{.Architecture}}' | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+    # No ignore file and no JSON for the gates: the image is Neo4j's, and nothing this scan finds fails the run.
+    {{ trivy }} image --scanners vuln --image-src remote --platform "linux/$arch" \
+      --format sarif --output out/sarif/trivy-neo4j.sarif {{ neo4j_image }}
 
 # zizmor on .github: the workflows and the Dependabot configuration. Its online audits run only when GH_TOKEN is set.
 appsec-zizmor: _appsec-out
