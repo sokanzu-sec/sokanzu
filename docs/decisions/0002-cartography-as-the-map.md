@@ -1,6 +1,8 @@
 # 0002. Cartography builds the map
 
-Status: Accepted
+Status: Accepted. Changed by [0019](0019-own-image-base.md) (2026-12-28): Cartography is still pinned to 0.145.0, but
+is installed from the project's own `uv.lock` into Sōkanzu's image and no longer runs in its own image, pinned by
+digest.
 
 ## Context
 

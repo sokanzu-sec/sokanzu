@@ -27,7 +27,9 @@ just appsec-validate    # every report against the SARIF 2.1.0 schema
 ```
 
 Each scan writes `out/sarif/<scan>.sarif` (`out/` is not committed). `just appsec` then prints one line per scan,
-the results counted the way code scanning files them (by security severity when the rule has one, else by level):
+the results counted the way code scanning files them (by security severity when the rule has one, else by level).
+An example, from when the image was still built on Cartography's; `trivy-image` has fewer results since
+([0019](../decisions/0019-own-image-base.md)):
 
 ```
 tool         results critical     high   medium      low    error  warning     note
@@ -123,18 +125,30 @@ scan of another branch brings it back, and the reason is in nobody's diff.
 | zizmor | `# zizmor: ignore[<audit>]` on the line, the reason in the comment above | name the audit |
 | Scorecard | nothing | a low check is a fact about the repository: change the setting, or accept the score |
 
-Before setting a vulnerability aside, look for the fix: a dependency in `uv.lock` is a bump in `pyproject.toml`
-(the pins follow the Cartography image, see the `Dockerfile`); a package in the image is a newer Cartography base
-image. `.trivyignore.yaml` holds what is set aside today and why, including three Critical `perl-base`
-vulnerabilities of the base image, until 2027-01-31.
+Before setting a vulnerability aside, look for the fix. A Debian package in the image, or Python itself, is a newer
+digest of the `python` image in the `Dockerfile`. A Python package, in the tree or in the image, is a version in
+`pyproject.toml`, followed by `uv lock`. Each package has one place there:
+
+- Cartography, boto3, kubernetes and neo4j: the pin in `dependencies`. neo4j moves together with the
+  `neo4j-rust-ext` line in `constraint-dependencies`, which needs the same version. boto3 needs the matching
+  `botocore` line, and neither can go up until Cartography's aioboto3 allows a newer botocore.
+- Every other package in the image: its line in `constraint-dependencies`. Do not wait for Dependabot, which does
+  not edit these lines.
+- A development tool (pytest, ruff) has no pin: `uv lock --upgrade-package <name>`.
+
+`.trivyignore.yaml` holds what is set aside today and why: no vulnerability, and five lines of Oracle's SDK that
+Trivy takes for secrets.
 
 When a gate fails:
 
 1. Read the line under the table: it names the vulnerability, the package and the fixed version, or the secret.
 2. A secret in the image: remove it from what the `Dockerfile` copies, rotate it, and treat the published image as
-   leaked.
-3. A Critical with a fix: bump to the fixed version. If the fix is not ours to make (a package of the base image),
-   add a dated entry to `.trivyignore.yaml` with the reason and what will remove it.
+   leaked. When you have read the line and it is not a secret (an example in a dependency's documentation), add an
+   entry under `secrets:` in `.trivyignore.yaml` that names the rule and the file's absolute path in the image,
+   never the rule alone.
+3. A Critical with a fix: bump to the fixed version. If the fix is not ours to make (a Debian package that the
+   newest `python` image does not have yet), add a dated entry to `.trivyignore.yaml` with the reason and what
+   will remove it.
 
 ## Upload a local scan
 
@@ -167,8 +181,9 @@ DOCKER_HOST="unix://$HOME/.colima/default/docker.sock" act pull_request \
 - `--container-daemon-socket` is the socket as colima's VM sees it, and `--bind` mounts the checkout at its own
   path: the job's `docker run` goes to the same engine, which must find the path it is asked to mount. The reports
   land in your checkout's `out/`.
-- The job runs up to and including the schema check (about a minute and a half once the images are pulled). act
-  keeps the actions it clones in `~/.cache/act` and leaves the job's container and two `act-…` volumes behind.
+- The job runs up to and including the schema check. It builds the image too, which downloads the Python packages
+  unless Docker has that layer cached. act keeps the actions it clones in `~/.cache/act` and leaves the job's
+  container and two `act-…` volumes behind.
 
 What act cannot rehearse:
 
