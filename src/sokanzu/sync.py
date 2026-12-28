@@ -33,7 +33,6 @@ import, hint upload (step 5) or picture upload (step 6) fails the Job after the 
 
 import base64
 import datetime
-import importlib.resources
 import json
 import logging
 import os
@@ -216,7 +215,9 @@ def with_named_principals(role: dict) -> dict:
 
 def permission_relationships_file() -> str:
     """Cartography's own list of the permission edges to draw (CAN_READ, CAN_WRITE, ...), from the installed package."""
-    path = importlib.resources.files("cartography") / "data" / "permission_relationships.yaml"
+    from cartography import cli
+
+    path = pathlib.Path(cli.__file__).parent / "data" / "permission_relationships.yaml"
     if not path.is_file():
         raise FileNotFoundError(f"Cartography's permission mapping is not at {path}: no permission edge would be drawn")
     return str(path)
