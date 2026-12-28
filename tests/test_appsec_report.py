@@ -106,6 +106,25 @@ def test_a_scanner_that_did_not_report_is_not_a_pass(out, capsys):
     assert "trivy-fs: the scanner failed" in printed
 
 
+def test_a_report_only_scan_never_fails_the_gate(out, capsys):
+    tools = [*TOOLS, "trivy-neo4j"]
+    # Whatever it found, also what the gates forbid in the other Trivy scans.
+    (out / "sarif" / "trivy-neo4j.sarif").write_text(json.dumps(sarif([{"ruleId": "CVE-1", "level": "error"}])))
+    trivy_report(out, "trivy-neo4j", Vulnerabilities=[vuln("CRITICAL", "1.2")], Secrets=[{"RuleID": "key"}])
+    assert report.gate(tools, [], out, ["trivy-neo4j"]) == 0
+    assert "trivy-neo4j        1" in capsys.readouterr().out
+    # And when it did not run at all.
+    (out / "sarif" / "trivy-neo4j.sarif").unlink()
+    assert report.gate(tools, [], out, ["trivy-neo4j"]) == 0
+    assert report.gate(tools, ["trivy-neo4j"], out, ["trivy-neo4j"]) == 0
+    printed = capsys.readouterr().out
+    assert "passed the policy gates" in printed
+    assert "trivy-neo4j: the scanner failed and wrote no report; it is report-only" in printed
+    # The same scan, enforced, fails; and a report-only scan excuses no other.
+    assert report.gate(tools, ["trivy-neo4j"], out) == 2
+    assert report.gate(tools, ["opengrep"], out, ["trivy-neo4j"]) == 2
+
+
 def test_github_gets_the_table_as_a_step_summary(out, tmp_path, monkeypatch):
     summary = tmp_path / "summary.md"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
@@ -122,6 +141,9 @@ def test_the_command_line(out, monkeypatch, capsys):
     monkeypatch.setattr(report, "OUT", out)
     assert report.main(["gate", *TOOLS, "--failed"]) == 0
     assert report.main(["gate", *TOOLS, "--failed", "opengrep"]) == 2
+    assert report.main(["gate", *TOOLS, "--report-only", "opengrep", "--failed", "opengrep"]) == 0
+    assert report.main(["gate", *TOOLS, "--report-only", "opengrep", "--failed", "trivy-fs"]) == 2
+    assert report.main(["gate", "--report-only", "opengrep"]) == 64
     capsys.readouterr()
     assert report.main(["categorise", str(out / "sarif" / "opengrep.sarif"), "opengrep"]) == 0
     assert json.loads(capsys.readouterr().out)["runs"][0]["automationDetails"] == {"id": "opengrep/"}

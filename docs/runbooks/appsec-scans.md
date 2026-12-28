@@ -1,8 +1,8 @@
 # AppSec scans
 
-Five scans look at this repository for the weaknesses a scanner can see. They are defined once, in the `justfile`,
+Six scans look at this repository, and at the Neo4j image it runs, for the weaknesses a scanner can see. They are defined once, in the `justfile`,
 and run the same way on a laptop and in GitHub Actions: `.github/workflows/appsec.yml` only calls `just appsec` and
-hands the reports to GitHub code scanning. A sixth, OpenSSF Scorecard, scores the repository as it is on GitHub.
+hands the reports to GitHub code scanning. A seventh, OpenSSF Scorecard, scores the repository as it is on GitHub.
 
 | Scan | Tool | Looks at | Finds | Network |
 |---|---|---|---|---|
@@ -10,6 +10,7 @@ hands the reports to GitHub code scanning. A sixth, OpenSSF Scorecard, scores th
 | `osv-scanner` | [osv-scanner](https://github.com/google/osv-scanner) v2.8.1 | `uv.lock` | locked Python dependencies with a known vulnerability (SCA) | OSV.dev |
 | `trivy-fs` | [Trivy](https://github.com/aquasecurity/trivy) 0.77.0 | the tree | vulnerable dependencies, and misconfigured Dockerfiles and Kubernetes manifests | its vulnerability database |
 | `trivy-image` | Trivy 0.77.0 | the image `just image` builds | vulnerable OS and Python packages in the image, and secrets stored in it | its vulnerability database |
+| `trivy-neo4j` | Trivy 0.77.0 | the Neo4j image pinned in the `justfile`, the one the deployment and the tests run | vulnerable OS and Java packages in it; report-only | its vulnerability databases, Docker Hub |
 | `zizmor` | [zizmor](https://github.com/zizmorcore/zizmor) 1.33.1, pedantic | `.github`: the workflows and `dependabot.yml` | workflows that can be made to run someone else's code or leak a token, and loose habits | none, or GitHub with a token |
 | `scorecard` | [OpenSSF Scorecard](https://github.com/ossf/scorecard) v5.7.0 | the repository on GitHub | how it is kept: branch rules, pinned dependencies, token permissions, signed releases | GitHub |
 
@@ -21,8 +22,9 @@ Needs [uv](https://docs.astral.sh/uv/), [just](https://just.systems) and a Docke
 cluster: nothing here deploys anything.
 
 ```bash
-just appsec             # all five, then the table and the policy gates
-just appsec-zizmor      # one of them: appsec-opengrep, appsec-osv-scanner, appsec-trivy-fs, appsec-trivy-image
+just appsec             # all six, then the table and the policy gates
+just appsec-zizmor      # one of them: appsec-opengrep, appsec-osv-scanner, appsec-trivy-fs, appsec-trivy-image,
+                        # appsec-trivy-neo4j
 just appsec-validate    # every report against the SARIF 2.1.0 schema
 ```
 
@@ -56,6 +58,8 @@ How the scanners run:
   `--platform linux/amd64`, on Apple Silicon or elsewhere.
 - `trivy-image` builds and scans the image for your Docker's architecture: arm64 on Apple Silicon, amd64 in GitHub
   Actions. The package versions are the same; a finding in a package built for one architecture only can differ.
+- `trivy-neo4j` scans the Neo4j image for the same architecture. Trivy pulls it from Docker Hub itself, by the
+  digest in the `justfile`, so the scan needs no Docker socket and leaves no image behind.
 - The tools and their rules are pinned. The vulnerability data is not, on purpose: the same commit can have a new
   finding tomorrow, which is why the workflow also runs weekly.
 - zizmor runs offline unless `GH_TOKEN` is set. With a token it also asks GitHub whether a pinned action commit is
@@ -78,6 +82,12 @@ Critical or without a fix, the misconfigurations. The gates are in `scripts/apps
 and tested in `tests/test_appsec_report.py`. Tighten them there once the open results are triaged; a gate that is
 red on the day it is added teaches people to ignore it.
 
+`trivy-neo4j` is report-only, and fails the run in no case: not for a Critical with a fix, and not when the scan
+itself did not run (its row then shows `-`, with a line under the table). The image is Neo4j's, not ours: a
+vulnerability in it is fixed by a newer Neo4j, which is a decision about the database (the version Cartography
+tests against), not something the change under review can do. The scan is there so that the decision is made
+knowing what the pinned image holds. `just appsec` passes it to the gates as `--report-only`.
+
 ## In GitHub
 
 `appsec.yml` runs on every pull request, on every push to `main`, and on Mondays at 03:17 UTC (08:47 IST).
@@ -88,10 +98,13 @@ red on the day it is added teaches people to ignore it.
   token from GitHub and is scanned but not uploaded.
 - Results are under **Security → Code scanning**. Each scan is its own analysis there, with the tool's name
   (`opengrep`, `osv-scanner`, `Trivy`, `zizmor`, `Scorecard`) and the category `opengrep`, `osv-scanner`,
-  `trivy-fs`, `trivy-image`, `zizmor` or `scorecard`: filter with `tool:Trivy`, and by branch.
+  `trivy-fs`, `trivy-image`, `trivy-neo4j`, `zizmor` or `scorecard`: filter with `tool:Trivy`, and by branch.
 - On a pull request, code scanning compares the branch with `main` and comments on the lines of a new result.
 - A result of `trivy-image` has no file in the repository: it is filed under `out/appsec/sokanzu-image.tar`, and
-  its message names the package and the fixed version.
+  its message names the package and the fixed version. A result of `trivy-neo4j` is filed the same way, under
+  the path of the package inside the Neo4j image.
+- A scan that wrote no report has nothing to upload: its `Upload` job skips the upload step. Unless the scan is
+  report-only, the `Scan` job has failed for it.
 
 `scorecard.yml` runs on every push to `main` and on Mondays at 03:41 UTC (09:11 IST). It publishes the score to
 api.scorecard.dev, which serves the badge in the README, and uploads the failed checks to code scanning. Scorecard
@@ -127,6 +140,10 @@ Before setting a vulnerability aside, look for the fix: a dependency in `uv.lock
 (the pins follow the Cartography image, see the `Dockerfile`); a package in the image is a newer Cartography base
 image. `.trivyignore.yaml` holds what is set aside today and why, including three Critical `perl-base`
 vulnerabilities of the base image, until 2027-01-31.
+
+A result of `trivy-neo4j` is not set aside: the scan reads no ignore file, because it enforces nothing. It goes
+when the Neo4j pin moves to a version without it (`neo4j_image` in the `justfile`, and the same reference in
+`ci.yml` and `deploy/kustomize/base/kustomization.yaml`).
 
 When a gate fails:
 
