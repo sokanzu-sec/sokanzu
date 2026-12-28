@@ -27,7 +27,9 @@ just appsec-validate    # every report against the SARIF 2.1.0 schema
 ```
 
 Each scan writes `out/sarif/<scan>.sarif` (`out/` is not committed). `just appsec` then prints one line per scan,
-the results counted the way code scanning files them (by security severity when the rule has one, else by level):
+the results counted the way code scanning files them (by security severity when the rule has one, else by level).
+An example, from when the image was still built on Cartography's; `trivy-image` has fewer results since
+([0019](../decisions/0019-own-image-base.md)):
 
 ```
 tool         results critical     high   medium      low    error  warning     note
@@ -179,8 +181,9 @@ DOCKER_HOST="unix://$HOME/.colima/default/docker.sock" act pull_request \
 - `--container-daemon-socket` is the socket as colima's VM sees it, and `--bind` mounts the checkout at its own
   path: the job's `docker run` goes to the same engine, which must find the path it is asked to mount. The reports
   land in your checkout's `out/`.
-- The job runs up to and including the schema check (about a minute and a half once the images are pulled). act
-  keeps the actions it clones in `~/.cache/act` and leaves the job's container and two `act-…` volumes behind.
+- The job runs up to and including the schema check. It builds the image too, which downloads the Python packages
+  unless Docker has that layer cached. act keeps the actions it clones in `~/.cache/act` and leaves the job's
+  container and two `act-…` volumes behind.
 
 What act cannot rehearse:
 

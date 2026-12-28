@@ -44,9 +44,9 @@ installs Cartography without a lockfile, so the versions inside were those that 
    the files it is ignored in, never the rule alone.
 5. **All 183 packages stay in this step.** The first lock equals the Cartography 0.145.0 image. Cartography, boto3,
    kubernetes and neo4j are held there by the exact pins in `dependencies`, the others by
-   `[tool.uv] constraint-dependencies`, each package in one of the two places, so that the base is the only thing that changes
-   in the release that carries the deadline. Dropping the constraints, a newer Cartography and leaving out provider
-   SDKs that Sōkanzu never selects are later steps, each on its own.
+   `[tool.uv] constraint-dependencies`, each package in one of the two places, so that the base is the only thing
+   that changes in the release that carries the deadline. Dropping the constraints, a newer Cartography and leaving
+   out provider SDKs that Sōkanzu never selects are later steps, each on its own.
 6. **The Go step of [0017](0017-engine-neo4j-plus-in-memory-step.md) will be a binary copied into this image**,
    with a second build target kept ready for the day it runs as its own workload. Not built.
 7. **Dependabot stays the update bot**, with one rule: no minor or major update of `python`, because
