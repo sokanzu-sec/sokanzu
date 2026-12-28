@@ -36,7 +36,8 @@ tool         results critical     high   medium      low    error  warning     n
 opengrep           8        0        0        0        0        4        4        0
 osv-scanner        0        0        0        0        0        0        0        0
 trivy-fs           7        0        0        2        5        0        0        0
-trivy-image      469        0      111      202      156        0        0        0
+trivy-image      488        0      111      211      166        0        0        0
+trivy-neo4j     1119        4      172      549      394        0        0        0
 zizmor             0        0        0        0        0        0        0        0
 
 appsec: passed the policy gates; the results above are reported, not enforced
