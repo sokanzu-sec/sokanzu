@@ -33,8 +33,9 @@ COPY LICENSE NOTICE /usr/share/licenses/sokanzu/
 
 USER 10001:10001
 
-# Fails the build when the base image moves the environment or lacks a module sokanzu imports.
-RUN "$SOKANZU_PYTHON" -c "import cartography.cli, sokanzu.sync, sokanzu.reasoner, sokanzu.fetch_dump" \
+# Fails the build when the base image moves the environment, lacks a module sokanzu imports or lacks Cartography's
+# permission mapping.
+RUN "$SOKANZU_PYTHON" -c "import cartography.cli, sokanzu.sync, sokanzu.reasoner, sokanzu.fetch_dump; sokanzu.sync.permission_relationships_file()" \
  && "$SOKANZU_PYTHON" -m sokanzu version
 
 ENTRYPOINT ["/var/cartography/.local/share/uv/tools/cartography/bin/python", "-m", "sokanzu"]

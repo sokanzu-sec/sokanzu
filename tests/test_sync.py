@@ -355,12 +355,16 @@ def test_a_trust_naming_a_role_of_an_account_synced_later_gives_an_edge(fake_map
 def cartography_package(tmp_path, monkeypatch):
     """A stand-in Cartography that, like 0.145.0, needs a Principal in every trust policy statement.
 
-    Its CLI passes the roles through the IAM transform and prints the principals; `--fail` makes it exit 1.
+    Its CLI passes the roles through the IAM transform and prints the principals and its arguments; `--fail` makes it
+    exit 1. Returns the package's permission mapping file.
     """
 
     def install(roles):
         package = tmp_path / "cartography"
         (package / "intel" / "aws").mkdir(parents=True)
+        (package / "data").mkdir()
+        mapping = package / "data" / "permission_relationships.yaml"
+        mapping.touch()
         for directory in (package, package / "intel", package / "intel" / "aws"):
             (directory / "__init__.py").touch()
         (package / "intel" / "aws" / "iam.py").write_text(
@@ -374,10 +378,12 @@ def cartography_package(tmp_path, monkeypatch):
             "import json, sys\n"
             "from cartography.intel.aws import iam\n"
             "def main(argv):\n"
-            f"    print(json.dumps(iam.sync(json.loads({json.dumps(roles)!r}))))\n"
+            f"    principals = iam.sync(json.loads({json.dumps(roles)!r}))\n"
+            "    print(json.dumps({'principals': principals, 'argv': argv}))\n"
             "    sys.exit(1 if '--fail' in argv else 0)\n"
         )
         monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+        return mapping
 
     return install
 
@@ -392,13 +398,31 @@ def test_cartography_survives_a_trust_policy_with_notprincipal(cartography_packa
         ]
     )
     sync.cartography([])
-    assert json.loads(capfd.readouterr().out) == {"mixed": ["*"], "only": []}
+    assert json.loads(capfd.readouterr().out)["principals"] == {"mixed": ["*"], "only": []}
 
 
 def test_a_failed_cartography_run_raises(cartography_package):
     cartography_package([])
     with pytest.raises(subprocess.CalledProcessError):
         sync.cartography(["--fail"])
+
+
+def test_cartography_gets_its_packaged_permission_mapping(cartography_package, capfd):
+    """Its default is relative to the working directory: not found there, it skips the CAN_READ, ... edges."""
+    mapping = cartography_package([])
+    sync.cartography(["--selected-modules", "aws"])
+    argv = json.loads(capfd.readouterr().out)["argv"]
+    assert argv[argv.index("--permission-relationships-file") + 1] == str(mapping)
+    assert argv[-2:] == ["--selected-modules", "aws"]
+
+
+def test_a_missing_permission_mapping_fails_the_run(cartography_package, capfd):
+    cartography_package([]).unlink()
+    with pytest.raises(subprocess.CalledProcessError):
+        sync.cartography([])
+    output = capfd.readouterr()
+    assert output.out == ""  # Cartography never started
+    assert "permission_relationships.yaml" in output.err
 
 
 def test_nodeclasses_are_listed(cluster_api):
