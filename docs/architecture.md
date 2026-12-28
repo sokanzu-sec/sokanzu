@@ -101,8 +101,9 @@ The `regression` header names the fix that removes the path; the finding says "C
 1. **Build.** `uv sync --locked` installs Cartography 0.145.0 and everything it needs into `/opt/sokanzu` from
    `uv.lock`, checking every wheel against the hash in the lock. `src/sokanzu` is copied into that environment, not
    built. The only network access is the package index, and nothing is fetched that the lock does not pin.
-2. **Runtime.** The same base without pip and without setuid or setgid bits, plus `/opt/sokanzu`, owned by root. The
-   process runs as uid 10001 and owns no file in the image, so it cannot change the code it runs.
+2. **Runtime.** The same base without pip (or the copy in `ensurepip`) and without setuid or setgid bits, plus
+   `/opt/sokanzu`, owned by root. The process runs as uid 10001 and owns no file in the image, so it cannot change
+   the code it runs.
 
 `uv.lock` is the one list of versions: the tests install from it (`just setup`) and the image installs from it, so
 the tests run against the code the image runs. `pyproject.toml` pins Cartography, boto3, kubernetes and neo4j
@@ -110,8 +111,11 @@ exactly, and CI checks the built image against those pins (`just image-check`). 
 are held by `[tool.uv] constraint-dependencies` at what the Cartography 0.145.0 image shipped, which Sōkanzu was
 built on before ([0019](decisions/0019-own-image-base.md)).
 
-Updates arrive as pull requests from Dependabot: a new digest or patch release of the Python image (the operating
-system and the interpreter together), and bumps in `uv.lock`.
+Dependabot opens pull requests for a new digest or patch release of the Python image (the operating system and the
+interpreter together), for the uv image, and in `uv.lock` for the development tools (pytest, ruff) and the pins of
+kubernetes and Cartography, as far as the constraints allow. While the constraints are in place it cannot move any
+other Python package in the image, also not for a security fix: that bump is made by hand
+([how](runbooks/appsec-scans.md#a-result-fix-it-or-set-it-aside-in-the-repository)).
 
 Entry point: `python -m sokanzu <sync | reason | fetch-dump | token | cartography | version>`.
 

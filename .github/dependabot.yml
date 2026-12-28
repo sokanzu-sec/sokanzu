@@ -1,7 +1,7 @@
-# Keeps the pinned action SHAs, the image's two bases (the Dockerfile's python and uv images) and the locked Python
-# dependencies current. A version is offered once it is a week old (cooldown), time for a bad release to be noticed
-# and pulled; security updates do not wait. The docker updater has no security updates, so a new digest of the
-# python image also waits its week.
+# Keeps the pinned action SHAs, the image's two bases (the Dockerfile's python and uv images) and the few Python
+# packages that are free to move current. A version is offered once it is a week old (cooldown), time for a bad
+# release to be noticed and pulled; security updates do not wait. The docker updater has no security updates, so a
+# new digest of the python image also waits its week.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -20,6 +20,9 @@ updates:
       # Stay on the Python minor that pyproject.toml allows (requires-python); a new minor is a change made by hand.
       - dependency-name: python
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
+  # While pyproject.toml has its constraint-dependencies, this can move only the development tools (pytest, ruff) and
+  # the pins of kubernetes and Cartography, as far as the constraints allow. Every other Python package in the image is
+  # bumped by hand, also for a security fix (docs/runbooks/appsec-scans.md).
   - package-ecosystem: uv
     directory: /
     schedule:

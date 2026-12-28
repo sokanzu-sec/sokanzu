@@ -47,9 +47,11 @@ ENV PATH=/opt/sokanzu/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# The runtime needs neither pip nor a setuid or setgid binary.
+# The runtime needs neither pip, nor the copy of it that ensurepip can install without a network, nor a setuid or
+# setgid binary.
 RUN rm -rf /usr/local/lib/python3.13/site-packages/pip /usr/local/lib/python3.13/site-packages/pip-*.dist-info \
       /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13 \
+      /usr/local/lib/python3.13/ensurepip \
  && find / -xdev -perm /6000 -type f -exec chmod a-s {} +
 
 # Owned by root: the process (uid 10001) cannot change the code it runs.

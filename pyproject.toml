@@ -29,9 +29,10 @@ Source = "https://github.com/sokanzu-sec/sokanzu"
 dev = ["pytest>=8", "ruff>=0.9"]
 
 [tool.uv]
-# The versions inside the Cartography 0.145.0 image, which the Sōkanzu image was built on until it got a base of its
-# own: the first lock equals that image, so the base was the only thing that changed. Cartography's own requirements
-# are ranges; without this list a resolution moves about a third of the packages. Drop it to take newer versions.
+# The packages that `dependencies` does not pin, at the versions inside the Cartography 0.145.0 image, which the
+# Sōkanzu image was built on until it got a base of its own: the first lock equals that image, so the base was the
+# only thing that changed. Cartography's own requirements are ranges; without this list a resolution moves about a
+# third of the packages. Drop it to take newer versions. Dependabot does not edit it: a line here moves by hand.
 constraint-dependencies = [
   "adal==1.2.7",
   "aenum==3.1.17",
@@ -79,7 +80,6 @@ constraint-dependencies = [
   "azure-synapse-artifacts==0.22.0",
   "backoff==2.2.1",
   "blinker==1.9.0",
-  "boto3==1.40.61",
   "botocore==1.40.61",
   "cbor2==6.3.0",
   "certifi==2026.10.23",
@@ -133,7 +133,6 @@ constraint-dependencies = [
   "isodate==0.7.2",
   "jmespath==1.1.0",
   "jwcrypto==1.6.1",
-  "kubernetes==37.0.3",
   "markdown-it-py==4.3.0",
   "marshmallow==4.4.0",
   "mdurl==0.1.2",
@@ -152,7 +151,6 @@ constraint-dependencies = [
   "msrest==0.7.1",
   "msrestazure==0.6.4.post1",
   "multidict==6.9.1",
-  "neo4j==6.4.1",
   "neo4j-rust-ext==6.4.1.0",
   "oauthlib==4.0.1",
   "oci==2.192.0",

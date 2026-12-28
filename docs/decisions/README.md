@@ -14,7 +14,7 @@ kept. What is still only proposed is listed there as "proposed, to be confirmed"
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-architecture-option-b.md) | Own graph, deterministic path engine, LLM as analyst, code verifier (option B) | Accepted; one principle superseded by 0012 |
-| [0002](0002-cartography-as-the-map.md) | Cartography builds the map | Accepted |
+| [0002](0002-cartography-as-the-map.md) | Cartography builds the map | Accepted; the image it runs in changed by 0019 |
 | [0003](0003-neo4j-community-ce-2.md) | Neo4j Community, two instances: a pod-local writer and a read-only reader (CE-2) | Accepted |
 | [0004](0004-iam-condition-handling.md) | Evaluate aws:PrincipalArn, mark every other condition; the trust-policy Deny limit | Accepted; "one severity lower" does not stack with 0015 (note) |
 | [0005](0005-completeness-guard.md) | A run that read too little uploads, imports and closes nothing | Accepted |

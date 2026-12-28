@@ -1,6 +1,7 @@
 # 0019. The image is built on `python:3.13-slim`, with Cartography from the project's own lock
 
-Status: Accepted (2026-12-28). Built, except point 6 and the later steps that point 5 names.
+Status: Accepted (2026-12-28). Built, except point 6 and the later steps that point 5 names. Changes
+[0002](0002-cartography-as-the-map.md): Cartography stays, pinned by version, but no longer runs in its own image.
 
 ## Context
 
@@ -35,15 +36,17 @@ installs Cartography without a lockfile, so the versions inside were those that 
 2. **Two stages, from our lock.** A build stage installs Cartography and its dependencies with `uv sync --locked`
    from `uv.lock`, every wheel checked against its hash. The runtime stage gets the finished environment. The tests
    install from the same lock.
-3. **Hardened runtime.** No pip, no setuid or setgid bit, code owned by root, process as uid 10001.
+3. **Hardened runtime.** No pip, nor the copy of it in `ensurepip`, no setuid or setgid bit, code owned by root,
+   process as uid 10001.
 4. **The five false secret findings are set aside by rule and path.** Trivy skips the layers of a base image when
    it looks for secrets. With the packages in a layer of our own it reads them, and reports five lines of Oracle's
    SDK: an operation name in a URL and an example value in a docstring. `.trivyignore.yaml` names each rule with
    the files it is ignored in, never the rule alone.
-5. **All 183 packages stay in this step.** The first lock equals the Cartography 0.145.0 image, held there by
-   `[tool.uv] constraint-dependencies`, so that the base is the only thing that changes in the release that
-   carries the deadline. Dropping the constraints, a newer Cartography and leaving out provider SDKs that Sōkanzu
-   never selects are later steps, each on its own.
+5. **All 183 packages stay in this step.** The first lock equals the Cartography 0.145.0 image. Cartography, boto3,
+   kubernetes and neo4j are held there by the exact pins in `dependencies`, the others by
+   `[tool.uv] constraint-dependencies`, each package in one of the two places, so that the base is the only thing that changes
+   in the release that carries the deadline. Dropping the constraints, a newer Cartography and leaving out provider
+   SDKs that Sōkanzu never selects are later steps, each on its own.
 6. **The Go step of [0017](0017-engine-neo4j-plus-in-memory-step.md) will be a binary copied into this image**,
    with a second build target kept ready for the day it runs as its own workload. Not built.
 7. **Dependabot stays the update bot**, with one rule: no minor or major update of `python`, because
@@ -72,8 +75,10 @@ Measured on 2026-12-27 while the design was chosen, on the same 183 packages; no
   are what limits them.
 - The build needs the package index. Before, it needed no network.
 - The development environment holds Cartography too, about 1.1 GB, and `uv.lock` grows from 41 to 190 packages.
-- While the constraints are in place no Python package can move, also not for a security fix: such a bump is made
-  by hand, in the constraint's line. boto3 cannot move at all until aioboto3 allows a newer botocore.
+- While the constraints are in place Dependabot can move the development tools (pytest, ruff) and the pins of
+  kubernetes and Cartography, as far as the constraints allow. It cannot move any other Python package in the image,
+  also not for a security fix: such a bump is made by hand, in the constraint's line. neo4j moves by hand too,
+  together with the `neo4j-rust-ext` line. boto3 cannot go up at all until aioboto3 allows a newer botocore.
 - The working directory is `/` and `HOME` is `/tmp`. Cartography's permission-relationship sync is skipped as
   before, because it looks for its mapping file in the working directory; turning it on is a separate change.
 
