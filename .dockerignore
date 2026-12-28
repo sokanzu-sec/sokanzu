@@ -1,6 +1,8 @@
-# The image needs the package and the licence files only.
+# The image needs the package, the dependency lock and the licence files only.
 *
 !src/
+!pyproject.toml
+!uv.lock
 !LICENSE
 !NOTICE
 **/__pycache__

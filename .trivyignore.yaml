@@ -1,24 +1,19 @@
 # Trivy findings of `just appsec` that were looked at and set aside, each with its reason (`statement`).
 # A vulnerability is set aside until a date (`expired_at`), never for good: on that day it is reported again and
-# decided again. docs/runbooks/appsec-scans.md has the rules.
+# decided again. No vulnerability is set aside today. docs/runbooks/appsec-scans.md has the rules.
 
-vulnerabilities:
-  # perl-base comes with Debian in the Cartography base image (Dockerfile). The image runs Python only: nothing in
-  # it calls Perl, and no input reaches a Perl regular expression or Archive::Tar. Debian has fixed all three in
-  # perl 5.40.1-6+deb13u1; they leave with the first Cartography image built on it. Until then they would fail
-  # the gate (a Critical with a fix) on every change, none of which could fix them.
-  - id: CVE-2026-13221
-    purls: ["pkg:deb/debian/perl-base"]
-    expired_at: 2027-01-31
-    statement: Base image package, Perl is not run; fixed by a Cartography image on perl 5.40.1-6+deb13u1.
-  - id: CVE-2026-42496
-    purls: ["pkg:deb/debian/perl-base"]
-    expired_at: 2027-01-31
-    statement: Base image package, Perl is not run; fixed by a Cartography image on perl 5.40.1-6+deb13u1.
-  - id: CVE-2026-8376
-    purls: ["pkg:deb/debian/perl-base"]
-    expired_at: 2027-01-31
-    statement: Base image package, Perl is not run (and the flaw is in 32-bit builds); fixed as the two above.
+secrets:
+  # Five lines in Oracle's SDK (oci), which comes with Cartography, look like secrets to Trivy and are not. Each
+  # entry names the rule and the files, so the same rule still reports anywhere else in the image. The paths are
+  # absolute: Trivy ignores an entry whose path lacks the leading slash.
+  - id: aws-secret-access-key
+    paths: ["/opt/sokanzu/lib/python3.13/site-packages/oci/dbmulticloud/db_multicloud_aws_provider_client.py"]
+    statement: An operation name in an API reference URL (ChangeOracleDbAwsKeyPoolCompartment), not a key.
+  - id: azure-sas-token
+    paths:
+      - /opt/sokanzu/lib/python3.13/site-packages/oci/golden_gate/models/create_azure_data_lake_storage_connection_details.py
+      - /opt/sokanzu/lib/python3.13/site-packages/oci/golden_gate/models/update_azure_data_lake_storage_connection_details.py
+    statement: The example value in a docstring ("e.g. ?sv=2020-06-08&..."), twice in each file; not a token.
 
 misconfigurations:
   # Trivy reads deploy/kustomize/base before kustomize renders it. The rendered manifests have what these two

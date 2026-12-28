@@ -1,6 +1,6 @@
 """The picture of one path row (paths.py), a PNG attached to its DefectDojo finding (defectdojo_output.py).
 
-Standard library only: the Cartography image has no Graphviz, Pillow or fonts. DefectDojo 3.6 accepts PNG (not
+Standard library only: the image has no Graphviz, Pillow or fonts. DefectDojo 3.6 accepts PNG (not
 SVG) as a finding file and shows it as a thumbnail; its description markdown has no diagrams.
 
 Only graph facts are drawn: each node's label and name and each edge's type, from the row. Never model text.

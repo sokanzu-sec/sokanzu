@@ -14,7 +14,7 @@ Each finding's description opens with the path as a step-by-step chain (path_cha
 PNG picture of the path (path_picture.py, attach_pictures). Both are rendered by code from the row: graph facts
 only, no model text.
 
-Standard library only: the Cartography image brings nothing else this module needs.
+Standard library only: the image brings nothing else this module needs.
 """
 
 import json

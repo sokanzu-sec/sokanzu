@@ -121,6 +121,6 @@ jobs:
           tags: sokanzu:ci
       - name: The image holds the versions pyproject.toml pins
         run: |
-          docker run --rm --entrypoint /var/cartography/.local/share/uv/tools/cartography/bin/python sokanzu:ci \
+          docker run --rm --entrypoint /opt/sokanzu/bin/python sokanzu:ci \
             -c "$(cat scripts/check_image_deps.py)" "$(cat pyproject.toml)"
           docker run --rm sokanzu:ci version

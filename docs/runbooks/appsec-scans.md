@@ -123,18 +123,22 @@ scan of another branch brings it back, and the reason is in nobody's diff.
 | zizmor | `# zizmor: ignore[<audit>]` on the line, the reason in the comment above | name the audit |
 | Scorecard | nothing | a low check is a fact about the repository: change the setting, or accept the score |
 
-Before setting a vulnerability aside, look for the fix: a dependency in `uv.lock` is a bump in `pyproject.toml`
-(the pins follow the Cartography image, see the `Dockerfile`); a package in the image is a newer Cartography base
-image. `.trivyignore.yaml` holds what is set aside today and why, including three Critical `perl-base`
-vulnerabilities of the base image, until 2027-01-31.
+Before setting a vulnerability aside, look for the fix. A Python package, in the tree or in the image, is a bump in
+`uv.lock`: of the pin in `pyproject.toml` when it is one of the four pinned there, of its line in
+`constraint-dependencies` otherwise. A Debian package in the image, or Python itself, is a newer digest of the
+`python` image in the `Dockerfile`. `.trivyignore.yaml` holds what is set aside today and why: no vulnerability,
+and five lines of Oracle's SDK that Trivy takes for secrets.
 
 When a gate fails:
 
 1. Read the line under the table: it names the vulnerability, the package and the fixed version, or the secret.
 2. A secret in the image: remove it from what the `Dockerfile` copies, rotate it, and treat the published image as
-   leaked.
-3. A Critical with a fix: bump to the fixed version. If the fix is not ours to make (a package of the base image),
-   add a dated entry to `.trivyignore.yaml` with the reason and what will remove it.
+   leaked. When you have read the line and it is not a secret (an example in a dependency's documentation), add an
+   entry under `secrets:` in `.trivyignore.yaml` that names the rule and the file's absolute path in the image,
+   never the rule alone.
+3. A Critical with a fix: bump to the fixed version. If the fix is not ours to make (a Debian package that the
+   newest `python` image does not have yet), add a dated entry to `.trivyignore.yaml` with the reason and what
+   will remove it.
 
 ## Upload a local scan
 

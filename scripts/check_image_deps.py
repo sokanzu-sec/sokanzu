@@ -11,7 +11,8 @@ import tomllib
 pins = tomllib.loads(sys.argv[1])["project"]["dependencies"]
 wrong = []
 for pin in pins:
-    name, version = re.fullmatch(r"([A-Za-z0-9_.-]+)==([^;\s]+)", pin).groups()
+    # A pin may name an extra, as in cartography[neo4j-rust]==0.145.0; the extra's packages come with the lock.
+    name, version = re.fullmatch(r"([A-Za-z0-9_.-]+)(?:\[[^\]]+\])?==([^;\s]+)", pin).groups()
     found = importlib.metadata.version(name)
     if found != version:
         wrong.append(f"{name}: image {found}, pyproject.toml {version}")

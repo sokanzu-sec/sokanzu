@@ -31,3 +31,4 @@ kept. What is still only proposed is listed there as "proposed, to be confirmed"
 | [0016](0016-agent-facing-interface.md) | Agents ask typed questions, with caller identity, limits and audit; no raw Cypher for agents | Accepted, not built |
 | [0017](0017-engine-neo4j-plus-in-memory-step.md) | Neo4j stays the store, with an in-memory reachability step in Go; the nightly rebuild stays | Accepted, not built |
 | [0018](0018-benchmarks-kubehound-then-prowler.md) | Benchmarks: KubeHound first, then Prowler Attack Paths | Accepted, not run |
+| [0019](0019-own-image-base.md) | The image is built on `python:3.13-slim`, with Cartography from the project's own lock | Accepted; the Go binary and the later steps not built |

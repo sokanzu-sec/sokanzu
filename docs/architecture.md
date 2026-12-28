@@ -3,7 +3,7 @@
 ![Sōkanzu architecture](images/architecture.svg)
 
 Sōkanzu runs as two Kubernetes CronJobs and one StatefulSet in one namespace (`deploy/kustomize/base`), all from
-two images: `ghcr.io/sokanzu-sec/sokanzu` (the pinned Cartography image plus this package) and the official Neo4j
+two images: `ghcr.io/sokanzu-sec/sokanzu` (Python, the pinned Cartography and this package) and the official Neo4j
 5.26 Community image. The reasons for each choice are in [decisions/](decisions/README.md).
 
 This page describes what is built (0.1.0). Decisions 0012 to 0018 are accepted and not built; nothing below does
@@ -96,10 +96,24 @@ The `regression` header names the fix that removes the path; the finding says "C
 
 ## The image
 
-`Dockerfile`: the Cartography 0.145.0 image (by multi-arch digest) plus `src/sokanzu` copied into Cartography's own
-Python environment. No network at build time, no new dependency. `pyproject.toml` pins boto3, kubernetes and neo4j
-to exactly the versions in that image, and CI checks the built image against the pins, so the tests run against
-the code the image runs. Entry point: `python -m sokanzu <sync | reason | fetch-dump | token | cartography | version>`.
+`Dockerfile`, two stages on `python:3.13-slim` (pinned by multi-arch digest):
+
+1. **Build.** `uv sync --locked` installs Cartography 0.145.0 and everything it needs into `/opt/sokanzu` from
+   `uv.lock`, checking every wheel against the hash in the lock. `src/sokanzu` is copied into that environment, not
+   built. The only network access is the package index, and nothing is fetched that the lock does not pin.
+2. **Runtime.** The same base without pip and without setuid or setgid bits, plus `/opt/sokanzu`, owned by root. The
+   process runs as uid 10001 and owns no file in the image, so it cannot change the code it runs.
+
+`uv.lock` is the one list of versions: the tests install from it (`just setup`) and the image installs from it, so
+the tests run against the code the image runs. `pyproject.toml` pins Cartography, boto3, kubernetes and neo4j
+exactly, and CI checks the built image against those pins (`just image-check`). The versions of the other packages
+are held by `[tool.uv] constraint-dependencies` at what the Cartography 0.145.0 image shipped, which Sōkanzu was
+built on before ([0019](decisions/0019-own-image-base.md)).
+
+Updates arrive as pull requests from Dependabot: a new digest or patch release of the Python image (the operating
+system and the interpreter together), and bumps in `uv.lock`.
+
+Entry point: `python -m sokanzu <sync | reason | fetch-dump | token | cartography | version>`.
 
 ## Security boundaries
 

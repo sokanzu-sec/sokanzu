@@ -1,6 +1,7 @@
-# Keeps the pinned action SHAs, the Cartography base image and the locked Python dependencies current. A bump of the
-# base image needs the pins in pyproject.toml to follow (CI's image job fails until they do). A version is offered
-# once it is a week old (cooldown), time for a bad release to be noticed and pulled; security updates do not wait.
+# Keeps the pinned action SHAs, the image's two bases (the Dockerfile's python and uv images) and the locked Python
+# dependencies current. A version is offered once it is a week old (cooldown), time for a bad release to be noticed
+# and pulled; security updates do not wait. The docker updater has no security updates, so a new digest of the
+# python image also waits its week.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -15,6 +16,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      # Stay on the Python minor that pyproject.toml allows (requires-python); a new minor is a change made by hand.
+      - dependency-name: python
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
   - package-ecosystem: uv
     directory: /
     schedule:

@@ -70,7 +70,7 @@ _image platform version:
 
 # Check that the image holds the dependency versions pyproject.toml pins.
 image-check version="0.0.0-dev":
-    docker run --rm --label io.sokanzu.local=image {{ labels }} --entrypoint /var/cartography/.local/share/uv/tools/cartography/bin/python \
+    docker run --rm --label io.sokanzu.local=image {{ labels }} --entrypoint /opt/sokanzu/bin/python \
       "sokanzu:{{ version }}-$(docker info --format '{{{{.Architecture}}' | sed 's/x86_64/amd64/;s/aarch64/arm64/')" \
       -c "$(cat scripts/check_image_deps.py)" "$(cat pyproject.toml)"
 
