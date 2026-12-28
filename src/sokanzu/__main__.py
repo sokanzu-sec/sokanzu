@@ -4,7 +4,7 @@ sync                         the daily map, paths, DefectDojo import, Strix hint
 reason                       the weekly ranking and checked explanations (reasoner.py)
 fetch-dump                   the reader's init container: the newest dump from the bucket (fetch_dump.py)
 token <cluster> <profile>    the kubeconfig exec plugin the sync writes for each cluster (sync.eks_token)
-cartography <args>           the Cartography CLI with the sync's workaround (sync.run_cartography)
+cartography <args>           the Cartography CLI with the sync's workarounds (sync.run_cartography)
 version                      print the version
 """
 

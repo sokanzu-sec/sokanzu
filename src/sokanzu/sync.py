@@ -28,7 +28,7 @@ Any failure in steps 1-3 stops the run before the upload: the reader keeps servi
 import, hint upload (step 5) or picture upload (step 6) fails the Job after the new map is live.
 
 `python -m sokanzu token <cluster name> <profile>` is the kubeconfig exec plugin: it prints an EKS token.
-`python -m sokanzu cartography <args>` is the Cartography CLI with run_cartography's workaround.
+`python -m sokanzu cartography <args>` is the Cartography CLI with run_cartography's workarounds.
 """
 
 import base64
@@ -213,8 +213,21 @@ def with_named_principals(role: dict) -> dict:
     return {**role, "AssumeRolePolicyDocument": {**policy, "Statement": statements}}
 
 
+def permission_relationships_file() -> str:
+    """Cartography's own list of the permission edges to draw (CAN_READ, CAN_WRITE, ...), from the installed package."""
+    from cartography import cli
+
+    path = pathlib.Path(cli.__file__).parent / "data" / "permission_relationships.yaml"
+    if not path.is_file():
+        raise FileNotFoundError(f"Cartography's permission mapping is not at {path}: no permission edge would be drawn")
+    return str(path)
+
+
 def run_cartography(args: list[str]) -> None:
     """The Cartography CLI, in this process; it exits with Cartography's code.
+
+    Cartography looks for its permission mapping under the working directory and, when it is not there, only logs a
+    warning and draws no permission edge, so it gets the packaged file's path (before args, so that args can override).
 
     Cartography (0.145.0) raises KeyError on a trust policy statement with NotPrincipal, which would fail the whole
     run, so its transform gets the roles without those statements. facts.role_trusts reads them from list_roles.
@@ -226,7 +239,7 @@ def run_cartography(args: list[str]) -> None:
     iam.transform_role_trust_policies = lambda roles, account_id: transform(
         [with_named_principals(role) for role in roles], account_id
     )
-    sys.exit(cli.main(args))
+    sys.exit(cli.main(["--permission-relationships-file", permission_relationships_file(), *args]))
 
 
 def cartography(args: list[str], extra_env: dict[str, str] | None = None) -> None:
