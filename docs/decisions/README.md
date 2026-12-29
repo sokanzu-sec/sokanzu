@@ -24,10 +24,10 @@ kept. What is still only proposed is listed there as "proposed, to be confirmed"
 | [0009](0009-central-graph-environment-as-data.md) | One central graph, with the environment as data (option D) | Accepted, not built |
 | [0010](0010-strix-hints-without-identifiers.md) | Hints for Strix carry the kind of path, never an identifier | Accepted |
 | [0011](0011-name-sokanzu.md) | The name Sōkanzu (相関図), `sokanzu` in identifiers | Accepted |
-| [0012](0012-llm-proposed-paths.md) | An LLM may propose attack paths, as findings | Accepted, not built |
+| [0012](0012-llm-proposed-paths.md) | An LLM may propose attack paths, as findings | Accepted, not built; amended 2026-12-27 |
 | [0013](0013-attack-vector-scope-and-capability-edges.md) | The whole attack vector in both directions, on seven capability edges derived by code | Accepted, not built |
 | [0014](0014-observations-source-plugins-event-store.md) | Observations from other tools: source plugins, exact typed keys and an event store | Accepted, not built |
-| [0015](0015-finding-shape-and-severity.md) | Structural finding identity, two severity bands, positive-only proof, one finding per choke point | Accepted, not built |
-| [0016](0016-agent-facing-interface.md) | Agents ask typed questions, with caller identity, limits and audit; no raw Cypher for agents | Accepted, not built |
-| [0017](0017-engine-neo4j-plus-in-memory-step.md) | Neo4j stays the store, with an in-memory reachability step in Go; the nightly rebuild stays | Accepted, not built |
-| [0018](0018-benchmarks-kubehound-then-prowler.md) | Benchmarks: KubeHound first, then Prowler Attack Paths | Accepted, not run |
+| [0015](0015-finding-shape-and-severity.md) | Structural finding identity, two severity bands, positive-only proof, one finding per choke point | Accepted, not built; amended 2026-12-27 |
+| [0016](0016-agent-facing-interface.md) | Agents ask typed questions, with caller identity, limits and audit; no raw Cypher for agents | Accepted, not built; amended 2026-12-27 |
+| [0017](0017-engine-neo4j-plus-in-memory-step.md) | Neo4j stays the store, with an in-memory reachability step in Go; the nightly rebuild stays | Accepted, not built; amended 2026-12-27 |
+| [0018](0018-benchmarks-kubehound-then-prowler.md) | Benchmarks: KubeHound first, then Prowler Attack Paths | Accepted, not run; amended 2026-12-27 |

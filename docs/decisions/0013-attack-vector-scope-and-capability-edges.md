@@ -73,6 +73,9 @@ data (0009).
 
 **The seven edges.** The prefix `AP_` and the edge `AP_CAN_ASSUME` exist today (0004).
 
+*Note, 2026-12-29:* the title says seven edges are derived by code. Six have a derivation below; what
+`AP_EXECUTES` is derived from is still open. The title is kept as accepted.
+
 | Edge | Meaning | Derived from | Marked when nobody evaluated it |
 |---|---|---|---|
 | `AP_REACHES` | a position at A can open a connection to B | `DNS_POINTS_TO`, `PROTECTS`, `ELBV2_LISTENER`, `EXPOSE`, `USES_LOAD_BALANCER`, `TARGETS`, `ROUTES`, `exposed_internet`, security group edges; outbound: routes and gateways | WAF rules, security groups, NACLs, NetworkPolicy, authentication at layer 7 |
@@ -115,6 +118,10 @@ outbound  data movement      identity ─AP_CAN_ACCESS {read}─▶ data, then c
 ```
 
 A synthetic `internet` node is added so that an inbound path has a start.
+
+*Note, 2026-12-29:* the diagram above draws the `imds-hop-limit` edge from the container; chain 1 below
+draws it from the pod. The pod holds, as in this record's Context and in `docs/concepts.md`: chain 1 starts at the
+pod.
 
 **The three queries of 0.1.0 keep working as they are.** The capability edges are added next to them. The two
 chains of 0001 become:
