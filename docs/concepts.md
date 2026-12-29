@@ -114,9 +114,10 @@ only the reader. Read-only comes from the design, not from a paid feature
 7. **Prove.** A path whose first hop is an application becomes a generic hint for Strix, which tries it on staging
    and reports proof or nothing ([0010](decisions/0010-strix-hints-without-identifiers.md)).
 
-**The core idea: engine first, LLM second.** The deterministic engine finds paths. In what is built today the LLM only ranks and explains.
-The verifier makes sure the explanation matches the map. LLMs that write their own graph queries fail often, and
-LLM-built attack graphs are mostly noise, so in what is built today the LLM never decides what a path is.
+**The core idea: engine first, LLM second.** The deterministic engine finds paths. In what is built today
+the LLM only ranks and explains. The verifier makes sure the explanation matches the map. LLMs that write their own
+graph queries fail often, and LLM-built attack graphs are mostly noise, so in what is built today the LLM never
+decides what a path is.
 [0012](decisions/0012-llm-proposed-paths.md) (accepted, not built) lets it also propose paths, as findings.
 
 ## 7. The two chains it was built for
